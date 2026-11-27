@@ -1,0 +1,460 @@
+/* VOICE CONTROL v9 — Clinical Blue visual system. 2026 */
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+:root {
+ --navy:#172C4A; --navy-2:#263D60; --blue:#355E9B; --blue-dark:#274B81;
+ --blue-light:#EAF1FA; --blue-wash:#F3F7FC; --accent:#72A8E5;
+ --paper:#FFF; --surface:#F8FAFD; --border:#E0E7F1; --muted:#687B96;
+ --shadow:0 10px 36px rgba(22,46,78,.055);
+}
+html,body,[class*="css"],.stApp {font-family:'Pretendard Variable','Pretendard','Noto Sans KR','Malgun Gothic',-apple-system,BlinkMacSystemFont,sans-serif!important; color:var(--navy)}
+.stApp {background: #F2F5FA}
+.block-container{max-width:600px!important; min-height:100vh; padding:28px 30px 120px!important; background:#fff; border-left:1px solid #e8edf5; border-right:1px solid #e8edf5; box-shadow:0 12px 48px rgba(22,46,78,.055)}
+header[data-testid="stHeader"]{background:transparent!important}
+#MainMenu,footer,.stAppDeployButton,div[data-testid="stToolbar"]{visibility:hidden!important}
+h1,h2,h3,h4{font-family:inherit!important; letter-spacing:-.035em!important;color:var(--navy)!important}
+h2{font-size:1.53rem!important;font-weight:780!important;line-height:1.4!important;margin:0 0 14px!important}
+h3{font-size:1.22rem!important;font-weight:730!important}
+p{line-height:1.64!important;color:inherit}
+[data-testid="stMarkdownContainer"] p{margin-bottom:0.6rem}
+.stButton>button,.stDownloadButton>button {border:1px solid #dce5f1!important; background:#fff!important; color:var(--blue-dark)!important; border-radius:15px!important; font-family:inherit!important; min-height:52px!important; font-size:15px!important; font-weight:740!important; letter-spacing:-.015em!important; transition:background .14s ease, transform .14s ease!important}
+.stButton>button:hover {background:#f3f7fc!important;border-color:#a7beda!important}
+.stButton>button:focus-visible{outline:3px solid #b6cef5!important}
+.stButton>button[kind="primary"]{color:#fff!important;background:var(--blue)!important;border-color:var(--blue)!important}
+.stButton>button[kind="primary"]:hover{background:#294c82!important}
+.stButton>button:disabled {opacity:.45}
+.stDownloadButton>button{width:100%}
+.stTextInput input,.stTextArea textarea, .stSelectbox [data-baseweb="select"]>div {border-radius:13px!important;border-color:#dce5ef!important}
+[data-testid="stVerticalBlockBorderWrapper"]>div {border-radius:19px!important;border-color:var(--border)!important;background:#fff}
+[data-testid="stMetric"]{border:1px solid var(--border); background:#fff; border-radius:16px; padding:16px 12px;box-shadow:none}
+[data-testid="stMetricLabel"]{font-weight:600;color:#74849a;font-size:13px}
+[data-testid="stMetricValue"]{color:var(--navy)!important;font-size:1.44rem;font-weight:790}
+[data-testid="stExpander"]{border-radius:15px!important;border:1px solid var(--border)!important;overflow:hidden}
+[data-testid="stAlert"]{border-radius:15px!important}
+[data-testid="stFileUploader"]{border-radius:18px!important}
+[data-testid="stProgressBar"]>div>div{background:var(--blue)!important}
+[data-testid="stAudioInput"]{border-radius:16px}
+
+/* Identity */
+.brand{display:flex;justify-content:space-between;align-items:center;padding-bottom:21px;margin:0 0 13px;border-bottom:1px solid #EDF1F6;gap:14px}
+.brand strong{font-size:20px;letter-spacing:-.06em;color:var(--navy);font-weight:860;line-height:1.1}
+.brand .mark{display:inline-grid;place-items:center;width:36px;height:36px;background:var(--blue);border-radius:12px;color:#fff;font-size:20px;margin-right:10px;vertical-align:middle;font-weight:400}
+.brand span{font-size:10.5px;color:#6e82a0;background:#f1f5fa;border:1px solid #e9eef5;border-radius:99px;padding:7px 10px;font-weight:780;letter-spacing:.065em;white-space:nowrap}
+
+/* Home */
+.hero{position:relative;overflow:hidden;padding:29px 27px 31px;background:var(--blue-light);border-radius:24px;margin:14px 0 15px;border:1px solid #dde9f6;min-height:0}
+.hero:before{content:"";position:absolute;top:-68px;right:-45px;width:190px;height:190px;border:35px solid #d5e4f8;border-radius:50%;opacity:.65;pointer-events:none}
+.hero small{color:var(--blue);font-size:11px;letter-spacing:.105em;font-weight:870}
+.hero h1{position:relative;color:var(--navy)!important;font-size:clamp(27px,5.9vw,34px)!important;letter-spacing:-.045em!important;line-height:1.31!important;font-weight:820!important;margin:14px 0 13px!important}
+.hero p{position:relative;color:#62748c!important;font-size:15px;line-height:1.64!important;margin:0!important}
+.section{font-size:18px;color:var(--navy);font-weight:810;margin:28px 0 13px;letter-spacing:-.03em}
+.eyebrow,.kicker{font-size:12px!important;font-weight:810!important;color:var(--blue)!important;letter-spacing:.065em;margin:20px 0 10px}
+.programcard{margin:0 0 9px;padding:20px 16px 18px;border-radius:19px;min-height:172px;border:1px solid var(--border);background:#fff!important}
+.programcard.a{background:#EEF4FC!important}.programcard.b{background:#F2F5FA!important}.programcard.c{background:#F1F6FD!important}.programcard.d{background:#F5F7FA!important}
+.programcard .symbol{font-size:24px;margin-bottom:14px}
+.programcard .name{color:var(--navy);font-size:16px;font-weight:815;line-height:1.38;letter-spacing:-.025em;margin-bottom:7px}
+.programcard .desc{font-size:13px;line-height:1.56;color:#657993}
+.infonote{border:1px solid #dfebf7;background:#F2F7FC;color:#425d7c;border-radius:17px;padding:17px 19px;line-height:1.65;font-size:13.7px;margin:19px 0 13px}
+.soft{border:1px solid #e1eaf5;background:#F5F8FC;color:#506684;border-radius:17px;padding:17px 18px;line-height:1.72;font-size:14px}
+.tiny{font-size:12px;color:#7b8ba1;line-height:1.6}
+
+/* Training, one question per screen */
+.progressline{font-size:13px;font-weight:780;color:var(--blue);letter-spacing:.015em;margin:20px 0 9px}
+.prompt{background:#fff;border:1px solid var(--border);border-radius:23px;min-height:260px;padding:34px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:21px;text-align:center;margin:19px 0 19px;box-shadow:var(--shadow)}
+.prompt .word{font-size:clamp(29px,6.5vw,38px);color:var(--navy);font-weight:820;letter-spacing:-.045em;line-height:1.46;overflow-wrap:anywhere}
+.prompt .guide{font-size:16px;line-height:1.65;color:#667a94;max-width:410px}
+.pill{display:inline-block;color:var(--blue);background:var(--blue-light);border-radius:99px;padding:8px 14px;font-weight:780;font-size:13px}
+.feedback{background:#eef4fc;border:1px solid #dae7f6;color:#2d568d;padding:17px;border-radius:17px;font-size:15px;font-weight:690;line-height:1.7;margin:15px 0}
+
+/* Sidebar-free lower nav */
+.st-key-bottom_nav{position:fixed!important;bottom:14px;left:50%;transform:translateX(-50%);width:min(554px,calc(100vw - 24px));padding:10px 12px 8px;z-index:1000;background:rgba(255,255,255,.96);backdrop-filter:blur(15px);border:1px solid #e2e9f2;border-radius:23px;box-shadow:0 9px 35px rgba(20,45,75,.13)}
+.st-key-bottom_nav button{border:none!important;min-height:46px!important; background:transparent!important;color:#7b8ca1!important; font-size:12px!important; font-weight:760!important;padding:4px 3px!important;border-radius:14px!important}
+.st-key-bottom_nav button[kind="primary"]{background:#EAF1FA!important;color:var(--blue-dark)!important}
+@media(max-width:640px){.block-container{max-width:none!important;min-height:100vh;margin:0;padding:18px 18px 118px!important;border:0;box-shadow:none}.brand{padding-bottom:16px}.hero{padding:26px 22px}.programcard{min-height:167px;padding:17px 12px}.programcard .name{font-size:15px}.programcard .desc{font-size:12px}.prompt{min-height:250px;padding:29px 20px}.st-key-bottom_nav{bottom:7px;width:calc(100vw - 20px)}}
+@media(min-width:641px){.block-container{margin-top:22px;margin-bottom:24px;border-radius:25px}}
+
+
+/* v10 — centered, quieter therapy app UI */
+:root{--navy:#24344D;--blue:#486BA7;--blue-dark:#36568D;--blue-light:#EDF2FA;--border:#E5EAF1;--muted:#768296;--surface:#F8FAFD;--shadow:none}
+.stApp{background:#F4F6FA}
+.block-container{max-width:560px!important;padding:25px 32px 132px!important}
+[data-testid="stMarkdownContainer"] p{line-height:1.65!important}
+.brand{justify-content:center;flex-direction:column;text-align:center;gap:6px;padding:10px 0 21px;border-bottom:0;margin:0 0 10px}
+.brand strong{font-size:21px;font-weight:850;letter-spacing:-.045em}
+.brand .mark{background:#486BA7;width:33px;height:33px;border-radius:11px}
+.brand span{background:transparent;border:0;padding:0;color:#93A0B3;font-weight:560;font-size:12px;letter-spacing:0}
+.hero{margin:7px 0 14px;background:#EDF2FA;border:0;box-shadow:none;text-align:center;padding:32px 24px 30px;border-radius:24px}
+.hero:before{display:none}
+.hero-icon{width:60px;height:60px;display:grid;place-items:center;margin:0 auto 17px;border-radius:19px;background:white;color:var(--blue);font-size:30px;box-shadow:0 3px 12px rgba(42,78,119,.05)}
+.hero h1{font-size:clamp(27px,5.6vw,33px)!important;line-height:1.36!important;margin:0 0 11px!important;font-weight:800!important;letter-spacing:-.035em!important}
+.hero p{font-size:15.5px;color:#667792!important;line-height:1.65!important}
+.section{text-align:center;font-size:18px;font-weight:800;margin:29px 0 17px}
+.programcard{min-height:177px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px 14px 20px;margin-bottom:10px;border:1px solid #E3E9F2;border-radius:20px}
+.programcard.a,.programcard.b,.programcard.c,.programcard.d{background:#FFF!important}
+.programcard .symbol{margin:0 0 13px;font-size:29px}
+.programcard .name{font-weight:800;font-size:16px;line-height:1.4;margin-bottom:7px}
+.programcard .desc{font-size:13px;line-height:1.65;max-width:170px}
+.infonote{text-align:center;padding:20px 19px;margin:25px 0 11px;background:#F6F8FC;border-color:#E7ECF4;border-radius:18px;font-size:14px;color:#536781}
+.soft{text-align:center;background:#F7F9FC;border-color:#E8EDF4;border-radius:17px;font-size:14px;padding:18px;margin-top:18px}
+.kicker,.eyebrow,.progressline{text-align:center;letter-spacing:0!important;text-transform:none;font-weight:730!important}
+.kicker{font-size:13px!important;margin:15px 0 8px!important;color:#6883AA!important}
+.eyebrow{font-size:16px!important;color:#293F62!important;margin:27px 0 16px!important}
+.trial-title{font-size:25px;font-weight:820;color:var(--navy);text-align:center;margin:7px auto 17px;line-height:1.42;letter-spacing:-.04em}
+.progressline{margin:24px 0 9px;font-size:13.5px}
+.prompt{min-height:276px;margin:20px 0 25px;padding:34px 27px;text-align:center;gap:19px;border:1px solid #E5EAF1;box-shadow:none;border-radius:24px}
+.prompt .word{font-size:clamp(32px,6.5vw,40px);font-weight:840;line-height:1.47;color:#263850}
+.prompt .guide{max-width:330px;font-size:17px;line-height:1.75;color:#64768E}
+.pill{background:#EDF2FA;color:#476BA5;border-radius:50px;font-size:13px;font-weight:720;padding:7px 13px}
+.feedback{text-align:center;background:#EFF4FC;border-color:#E2EAF6;color:#355986;font-size:16px;font-weight:720;padding:22px}
+.stButton>button,.stDownloadButton>button{min-height:54px!important;font-size:15.5px!important;border-radius:16px!important}
+[data-testid="stMetric"]{text-align:center;padding:16px 9px;border-radius:17px}
+[data-testid="stMetricValue"]{font-size:1.6rem}
+[data-testid="stVerticalBlockBorderWrapper"]>div{border-radius:19px!important}
+.st-key-bottom_nav{border-radius:22px;box-shadow:0 5px 22px rgba(22,46,78,.075)}
+.st-key-bottom_nav button{font-size:12px!important}
+@media(max-width:640px){.block-container{padding:17px 17px 122px!important}.hero{padding:28px 18px}.programcard{min-height:166px;padding:18px 11px}.prompt{min-height:250px;padding:30px 20px}.prompt .guide{font-size:16px}}
+
+/* v11 — tablet and laptop responsive workspace (no phone-size desktop column) */
+:root{
+  --workspace-width:1040px;
+  --work-padding:clamp(26px,4vw,54px);
+}
+.stApp{background:#F1F4F9!important}
+.block-container{
+  width:calc(100% - 52px)!important;
+  max-width:var(--workspace-width)!important;
+  min-height:calc(100vh - 64px)!important;
+  padding:34px var(--work-padding) 138px!important;
+  margin:28px auto 36px!important;
+  border:1px solid #E5EBF4!important;
+  border-radius:28px!important;
+  box-shadow:0 10px 38px rgba(20,45,82,.045)!important;
+}
+.brand{
+  flex-direction:row!important;
+  justify-content:space-between!important;
+  text-align:left!important;
+  align-items:center!important;
+  padding:4px 0 24px!important;
+  margin:0 0 22px!important;
+  border-bottom:1px solid #EEF1F6!important;
+}
+.brand strong{font-size:22px!important}
+.brand span{font-size:13px!important}
+.hero{padding:46px 48px 43px!important;margin:0 auto 16px!important;border-radius:25px!important;max-width:860px!important}
+.hero h1{font-size:clamp(30px,3.2vw,40px)!important}
+.hero p{font-size:17px!important}
+.section{margin:30px 0 20px!important;font-size:20px!important}
+/* Two simple centered cards, with comfortable hit targets */
+.programcard{
+  min-height:215px!important;
+  padding:29px 22px!important;
+  margin:0 auto 12px!important;
+  border-radius:21px!important;
+}
+.programcard .symbol{font-size:33px!important}
+.programcard .name{font-size:19px!important}
+.programcard .desc{font-size:15px!important;max-width:300px!important}
+.infonote,.soft{max-width:900px;margin-left:auto!important;margin-right:auto!important}
+/* Focus mode: one question, large type, ample free space around it */
+.trial-title{font-size:clamp(27px,3vw,35px)!important;margin:12px auto 18px!important}
+.progressline{font-size:16px!important;margin:22px 0 12px!important}
+.prompt{
+  width:min(100%,780px)!important;
+  min-height:330px!important;
+  padding:50px 48px!important;
+  margin:24px auto 30px!important;
+  border-radius:28px!important;
+}
+.prompt .word{font-size:clamp(36px,4.2vw,52px)!important;line-height:1.38!important;max-width:650px}
+.prompt .guide{font-size:20px!important;max-width:610px!important}
+.eyebrow{font-size:19px!important}
+.feedback{font-size:18px!important;max-width:850px;margin:16px auto!important}
+.stButton>button,.stDownloadButton>button{min-height:58px!important;font-size:16px!important}
+[data-testid="stMetric"]{padding:19px 14px!important}
+/* Bottom navigation floats along content width, not a narrow mobile bar */
+.st-key-bottom_nav{
+  width:min(940px,calc(100vw - 88px))!important;
+  bottom:18px!important;
+  padding:12px 20px 10px!important;
+  border-radius:21px!important;
+}
+.st-key-bottom_nav button{min-height:50px!important;font-size:15px!important}
+/* Mid-sized tablets */
+@media(min-width:701px) and (max-width:1100px){
+ .block-container{width:calc(100% - 34px)!important;max-width:880px!important;padding:26px 36px 130px!important;margin:16px auto 22px!important}
+ .hero{padding:35px 34px!important}
+ .prompt{min-height:315px!important;padding:40px 36px!important}
+ .prompt .word{font-size:clamp(35px,4.8vw,46px)!important}
+ .prompt .guide{font-size:18px!important}
+ .st-key-bottom_nav{width:min(800px,calc(100vw - 60px))!important}
+}
+/* Mobile fallback */
+@media(max-width:700px){
+ .block-container{width:100%!important;max-width:none!important;min-height:100vh!important;margin:0!important;border:0!important;border-radius:0!important;padding:18px 18px 118px!important;box-shadow:none!important}
+ .brand{flex-direction:column!important;text-align:center!important;gap:7px!important;padding:8px 0 16px!important;margin-bottom:10px!important;border-bottom:0!important}
+ .hero{padding:28px 20px!important;border-radius:22px!important}
+ .hero h1{font-size:clamp(27px,7vw,33px)!important}
+ .hero p{font-size:15px!important}
+ .section{font-size:18px!important;margin:24px 0 16px!important}
+ .programcard{min-height:165px!important;padding:17px 11px!important}
+ .programcard .symbol{font-size:27px!important}
+ .programcard .name{font-size:15px!important}
+ .programcard .desc{font-size:12px!important}
+ .trial-title{font-size:26px!important}
+ .prompt{min-height:260px!important;padding:29px 20px!important;margin:18px auto 22px!important;border-radius:23px!important}
+ .prompt .word{font-size:clamp(31px,7vw,39px)!important}
+ .prompt .guide{font-size:17px!important}
+ .eyebrow{font-size:16px!important}
+ .feedback{font-size:16px!important}
+ .stButton>button,.stDownloadButton>button{min-height:52px!important;font-size:15px!important}
+ .st-key-bottom_nav{width:calc(100vw - 22px)!important;bottom:7px!important;padding:7px 8px!important}
+ .st-key-bottom_nav button{min-height:44px!important;font-size:12px!important}
+}
+/* Keep interactive items accessible on touchscreens */
+@media(pointer:coarse){
+ .stButton>button,.stDownloadButton>button{min-height:56px!important}
+ .st-key-bottom_nav button{min-height:49px!important}
+}
+
+
+/* v11.1 — larger, bolder type + continuous white workspace */
+:root{
+  --workspace-width:1080px;
+  --work-padding:clamp(34px,4.2vw,58px);
+}
+html,body,[class*="css"],.stApp{font-size:18px!important}
+.stApp{background:#EEF2F7!important}
+.block-container{
+  background:#FFFFFF!important;
+  width:calc(100% - 48px)!important;
+  max-width:1080px!important;
+  min-height:calc(100vh - 54px)!important;
+  padding:40px var(--work-padding) 142px!important;
+  margin:22px auto 28px!important;
+  border:1px solid #E4EAF3!important;
+  border-radius:30px!important;
+  box-shadow:0 10px 38px rgba(20,45,82,.04)!important;
+}
+
+/* Make the workspace feel like one continuous white sheet */
+[data-testid="stVerticalBlockBorderWrapper"]>div{
+  background:transparent!important;
+  border:none!important;
+  box-shadow:none!important;
+  padding:0!important;
+}
+[data-testid="stExpander"]{
+  border:1px solid #E4EAF3!important;
+  background:#F8FAFD!important;
+  border-radius:20px!important;
+}
+[data-testid="stExpanderDetails"]{background:#F8FAFD!important}
+hr, [data-testid="stDivider"]{border-color:#EEF2F7!important}
+
+.brand{
+  padding:2px 0 26px!important;
+  margin:0 0 20px!important;
+}
+.brand strong{font-size:26px!important;font-weight:900!important}
+.brand .mark{width:38px!important;height:38px!important;border-radius:12px!important;font-size:21px!important}
+.brand span{font-size:14px!important;color:#7E8FA7!important;font-weight:650!important}
+
+.hero{
+  max-width:900px!important;
+  padding:52px 52px 48px!important;
+  background:#EFF4FB!important;
+  border:1px solid #E3EAF5!important;
+  border-radius:30px!important;
+}
+.hero-icon{width:70px!important;height:70px!important;font-size:34px!important;border-radius:20px!important}
+.hero h1{font-size:clamp(36px,3.5vw,46px)!important;font-weight:860!important;line-height:1.33!important;margin:0 0 14px!important}
+.hero p{font-size:20px!important;line-height:1.72!important;color:#60738E!important}
+
+.section{font-size:24px!important;font-weight:860!important;margin:34px 0 20px!important}
+.kicker{font-size:16px!important;font-weight:740!important;color:#6E88AF!important}
+.eyebrow{font-size:22px!important;font-weight:820!important;color:#223651!important;margin:30px 0 18px!important}
+.trial-title{font-size:clamp(34px,3.3vw,42px)!important;font-weight:870!important;line-height:1.34!important;margin:10px auto 20px!important}
+.progressline{font-size:18px!important;font-weight:760!important;margin:24px 0 14px!important}
+
+.programcard{
+  min-height:230px!important;
+  border:1px solid #E5EBF5!important;
+  border-radius:24px!important;
+  padding:32px 24px!important;
+  background:#FFFFFF!important;
+}
+.programcard .symbol{font-size:38px!important;margin-bottom:15px!important}
+.programcard .name{font-size:22px!important;font-weight:850!important;margin-bottom:8px!important}
+.programcard .desc{font-size:17px!important;line-height:1.72!important;color:#647892!important;max-width:330px!important}
+
+.infonote,.soft{
+  max-width:920px!important;
+  border-radius:22px!important;
+  padding:22px 24px!important;
+  font-size:17px!important;
+  line-height:1.75!important;
+}
+.infonote{background:#F4F7FB!important;border:1px solid #E4EBF5!important;color:#47617F!important}
+.soft{background:#F7F9FC!important;border:1px solid #E7EDF5!important;color:#586B84!important}
+
+.prompt{
+  width:min(100%,820px)!important;
+  min-height:360px!important;
+  padding:56px 54px!important;
+  margin:26px auto 32px!important;
+  border-radius:30px!important;
+  background:#F8FAFD!important;
+  border:1px solid #E5EBF4!important;
+}
+.prompt .word{font-size:clamp(42px,4.4vw,56px)!important;font-weight:900!important;line-height:1.34!important;color:#21334D!important}
+.prompt .guide{font-size:22px!important;line-height:1.8!important;max-width:660px!important;color:#5F728C!important;font-weight:560!important}
+.pill{font-size:15px!important;font-weight:780!important;padding:9px 16px!important}
+.feedback{
+  max-width:860px!important;
+  margin:18px auto!important;
+  background:#EEF4FB!important;
+  border:1px solid #E1EAF6!important;
+  color:#315480!important;
+  font-size:20px!important;
+  line-height:1.8!important;
+  font-weight:760!important;
+  border-radius:20px!important;
+  padding:24px 26px!important;
+}
+
+[data-testid="stMarkdownContainer"] p,
+.stCaptionContainer,
+caption,
+label,
+[data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] p,
+[data-testid="stWidgetLabel"] div,
+.stSelectbox label,
+.stTextInput label,
+.stTextArea label,
+.stSlider label,
+.stRadio label,
+.stCheckbox label,
+.stNumberInput label{
+  font-size:18px!important;
+  line-height:1.72!important;
+}
+.stCaptionContainer{font-size:16px!important;color:#74839A!important}
+.stButton>button,.stDownloadButton>button{
+  min-height:62px!important;
+  font-size:18px!important;
+  font-weight:800!important;
+  border-radius:18px!important;
+}
+[data-testid="stAudioInput"]{border-radius:20px!important}
+[data-testid="stMetric"]{padding:22px 18px!important;border-radius:20px!important;border:1px solid #E3EAF4!important;background:#F8FAFD!important}
+[data-testid="stMetricLabel"]{font-size:16px!important;font-weight:700!important}
+[data-testid="stMetricValue"]{font-size:2rem!important;font-weight:860!important}
+.st-emotion-cache-16txtl3, .stSlider [data-baseweb="slider"]{padding-top:8px!important}
+
+.st-key-bottom_nav{
+  width:min(980px,calc(100vw - 70px))!important;
+  bottom:16px!important;
+  background:rgba(255,255,255,.98)!important;
+  border:1px solid #E4EAF3!important;
+  box-shadow:0 8px 26px rgba(20,45,82,.08)!important;
+  border-radius:22px!important;
+  padding:12px 18px 10px!important;
+}
+.st-key-bottom_nav button{min-height:52px!important;font-size:16px!important;font-weight:780!important}
+
+/* Therapist page: cleaner list-like layout instead of broken white cards */
+[data-testid="stExpander"] > details > summary {
+  font-size:20px!important;
+  font-weight:820!important;
+}
+
+@media(min-width:701px) and (max-width:1100px){
+  .block-container{width:calc(100% - 34px)!important;max-width:940px!important;padding:32px 34px 136px!important}
+  .hero{padding:42px 38px 40px!important}
+  .hero h1{font-size:clamp(32px,4vw,40px)!important}
+  .hero p{font-size:19px!important}
+  .programcard{min-height:210px!important;padding:26px 18px!important}
+  .programcard .name{font-size:20px!important}
+  .programcard .desc{font-size:16px!important}
+  .prompt{min-height:330px!important;padding:44px 36px!important}
+  .prompt .word{font-size:clamp(38px,5vw,50px)!important}
+  .prompt .guide{font-size:20px!important}
+  .trial-title{font-size:clamp(31px,4vw,38px)!important}
+  .feedback{font-size:19px!important}
+}
+@media(max-width:700px){
+  .block-container{background:#FFF!important;width:100%!important;max-width:none!important;min-height:100vh!important;margin:0!important;border:0!important;border-radius:0!important;padding:20px 18px 122px!important}
+  .brand strong{font-size:23px!important}
+  .hero{padding:32px 22px!important;border-radius:24px!important}
+  .hero-icon{width:62px!important;height:62px!important;font-size:31px!important}
+  .hero h1{font-size:clamp(30px,8vw,36px)!important}
+  .hero p{font-size:18px!important}
+  .section{font-size:21px!important}
+  .programcard{min-height:182px!important;padding:20px 14px!important}
+  .programcard .name{font-size:18px!important}
+  .programcard .desc{font-size:15px!important}
+  .trial-title{font-size:30px!important}
+  .progressline{font-size:16px!important}
+  .prompt{min-height:280px!important;padding:34px 22px!important;border-radius:24px!important}
+  .prompt .word{font-size:clamp(35px,9vw,44px)!important}
+  .prompt .guide{font-size:19px!important}
+  .eyebrow{font-size:19px!important}
+  .feedback{font-size:18px!important;padding:20px 18px!important}
+  .stButton>button,.stDownloadButton>button{min-height:56px!important;font-size:17px!important}
+  .st-key-bottom_nav{width:calc(100vw - 22px)!important;padding:8px 8px!important}
+  .st-key-bottom_nav button{min-height:46px!important;font-size:13px!important}
+}
+
+
+/* v11.2 — seamless white app surface (no visible end to outer panel) */
+html,body,.stApp,[data-testid="stAppViewContainer"],
+[data-testid="stAppViewContainer"] > .main,
+section.main {background-color:#FFFFFF!important;background-image:none!important;}
+.block-container,
+[data-testid="stMainBlockContainer"] {
+  background:#FFFFFF!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  min-height:100vh!important;
+  margin:0 auto!important;
+  overflow:visible!important;
+  padding-top:36px!important;
+}
+/* Keep inner therapy cards soft and readable without stacking a second full-page sheet */
+.programcard{box-shadow:none!important;}
+.st-key-bottom_nav{background:#FFFFFF!important;}
+@media(min-width:701px) and (max-width:1100px){
+  .block-container,[data-testid="stMainBlockContainer"]{margin:0 auto!important;min-height:100vh!important;}
+}
+@media(max-width:700px){
+  .block-container,[data-testid="stMainBlockContainer"]{padding-top:18px!important;}
+}
+
+
+/* v11.3 — white surface extends seamlessly across page; no cut-off rounded outer sheet */
+html, body, .stApp, [data-testid="stAppViewContainer"],
+[data-testid="stAppViewContainer"] > .main,
+section.main, [data-testid="stMain"] {
+  background:#FFFFFF!important;
+  background-image:none!important;
+}
+/* The application itself is a page, not a floating round-corner panel. */
+.block-container,
+[data-testid="stMainBlockContainer"] {
+  background:#FFFFFF!important;
+  border:none!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  margin:0 auto!important;
+  min-height:100vh!important;
+  overflow:visible!important;
+  padding-top:34px!important;
+}
+/* Keep only individual exercise cards subtly defined. */
+.programcard {border:1px solid #E5EBF3!important;box-shadow:none!important;}
+.st-key-bottom_nav {background:rgba(255,255,255,.98)!important;}
+@media (max-width:700px){
+ .block-container,[data-testid="stMainBlockContainer"]{padding-top:18px!important;}
+}
