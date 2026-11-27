@@ -22,7 +22,7 @@ from coaching import analyze_goal
 from tasks import TASKS, TASK_BY_CODE
 
 st.set_page_config(page_title='VOICE CONTROL | 발성 훈련 v11.1',page_icon='🎙️',layout='wide',initial_sidebar_state='collapsed')
-recorder = declare_component('voice_control_live_v11_3_2', path=str(Path(__file__).resolve().parent/'live_component'))
+recorder = declare_component('voice_control_live_v11_4', path=str(Path(__file__).resolve().parent/'live_component'))
 # Use one local stylesheet. Pretendard loads when online; system Korean fonts are fallback.
 st.markdown('<style>' + (Path(__file__).resolve().parent / 'styles.css').read_text(encoding='utf-8') + '</style>', unsafe_allow_html=True)
 
@@ -189,9 +189,36 @@ def analysis_panel(raw,kind,cache_key):
 
 
 def next_question():
-    new_trial()
-    S.index=min(S.index+1,len(get_prompts())-1)
-    st.rerun()
+    """Change trial from a button callback, before Streamlit redraws widgets."""
+    prompts=get_prompts()
+    if S.index < len(prompts)-1:
+        S.index+=1
+        new_trial()
+
+
+def previous_question():
+    if S.index > 0:
+        S.index-=1
+        new_trial()
+
+
+def finish_questions():
+    S.page='finished'
+
+
+def trial_navigation(location, idx, prompts):
+    """Navigation stays above AND below the recorder, even after audio reruns."""
+    left,right=st.columns(2,gap='small')
+    with left:
+        st.button('← 이전 문항', key=f'prev_{location}_{S.kind}_{idx}',
+                  disabled=idx==0, width='stretch',on_click=previous_question)
+    with right:
+        if idx+1<len(prompts):
+            st.button('다음 문항 →',type='primary',width='stretch',
+                      key=f'next_{location}_{S.kind}_{idx}',on_click=next_question)
+        else:
+            st.button('연습 마치기 ✓',type='primary',width='stretch',
+                      key=f'finish_{location}_{S.kind}_{idx}',on_click=finish_questions)
 
 
 mark('<div class="brand"><strong><i class="mark">◖</i>VOICE CONTROL</strong><span>나만의 목소리 연습</span></div>')
@@ -247,6 +274,7 @@ elif S.page=='trial':
     mark(f'<div class="progressline">{idx+1} / {len(prompts)} 번째 연습</div>')
     st.progress((idx+1)/len(prompts))
     mark(f'<div class="prompt"><div class="pill">문항 {idx+1}</div><div class="word">{safe(prompts[idx])}</div><div class="guide">{safe(task.instruction)}</div></div>')
+    trial_navigation('top',idx,prompts)
     if S.kind=='echo':
         S.selected_context=st.selectbox('연습 상황',['가족과 대화','전화 통화','병원 방문'],key='echo_context')
     mark('<div class="eyebrow">목소리를 녹음해 보세요</div>')
@@ -270,15 +298,7 @@ elif S.page=='trial':
     else:
         mark('<div class="soft">녹음이 끝나면 결과를 확인할 수 있어요. 결과가 보이지 않을 때는 <b>녹음 저장</b> 후 ‘녹음 불러오기’를 이용해 주세요.</div>')
     st.write('')
-    prev,nextcol=st.columns(2,gap='small')
-    with prev:
-        if st.button('이전 연습',disabled=idx==0,width='stretch'):
-            S.index-=1;new_trial();st.rerun()
-    with nextcol:
-        if idx+1<len(prompts):
-            if st.button('다음 연습',type='primary',width='stretch'):next_question()
-        else:
-            if st.button('연습 마치기',type='primary',width='stretch'):move('finished')
+    trial_navigation('bottom',idx,prompts)
 
 elif S.page=='finished':
     mark('<div class="trial-title">오늘의 연습을 마쳤어요!</div>')
