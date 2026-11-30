@@ -1,4 +1,4 @@
-"""VOICE CONTROL v12.0 — individualised clinical-practice voice training prototype.
+"""VOICE CONTROL v13.2 — individualised clinical-practice voice training prototype.
 
 Free, local Streamlit + browser mic. Training acoustics are relative dBFS; not SPL.
 """
@@ -21,9 +21,10 @@ from adaptive import assess_trial, recommend_target
 from coaching import analyze_goal
 from clinical import PROFILES, training_summary, baseline_comparison, self_assessment_agreement
 from tasks import TASKS, TASK_BY_CODE
+from homework import clean_plan, encode_plan, decode_plan, plan_id, totals, completed, today_korea
 
-st.set_page_config(page_title='VOICE CONTROL | 발성 훈련 v12.0',page_icon='🎙️',layout='wide',initial_sidebar_state='collapsed')
-recorder = declare_component('voice_control_live_v12', path=str(Path(__file__).resolve().parent/'live_component'))
+st.set_page_config(page_title='VOICE CONTROL | 발성 훈련 v13.2',page_icon='🎙️',layout='wide',initial_sidebar_state='collapsed')
+recorder = declare_component('voice_control_live_v13_2', path=str(Path(__file__).resolve().parent/'live_component'))
 # Use one local stylesheet. Pretendard loads when online; system Korean fonts are fallback.
 st.markdown('<style>' + (Path(__file__).resolve().parent / 'styles.css').read_text(encoding='utf-8') + '</style>', unsafe_allow_html=True)
 
@@ -35,9 +36,49 @@ for key,value in {
     'task_bank':{t.code:list(t.prompts) for t in TASKS},
     'results':[],'notes':[],'audio_history':[],'audio_cache':{},'evaluation':{},'trial_id':0,
     'review_mode':False,'pending_target':None,'selected_context':'가족과 대화', 'baseline':{},
+    'homework_plan':None,'homework_draft':[], 'homework_progress':{}, 'homework_active':None,
+    'homework_loaded_token':None, 'homework_plan_id':None,
 }.items():
     if key not in st.session_state: st.session_state[key]=value
 S=st.session_state
+
+# Patient links carry only exercise assignments, never user identifiers or recordings.
+try:
+    hw_token=st.query_params.get('hw')
+except Exception:
+    hw_token=None
+if isinstance(hw_token, str) and hw_token and hw_token!=S.homework_loaded_token:
+    try:
+        incoming=decode_plan(hw_token)
+        incoming_id=plan_id(incoming)
+        if incoming_id!=S.homework_plan_id:
+            S.homework_progress={}
+        S.homework_plan=incoming
+        for setting_key, setting_value in incoming['settings'].items():
+            S.settings[setting_key]=setting_value
+        S.homework_plan_id=incoming_id
+        S.homework_active=None
+        S.page='homework'
+        S.homework_loaded_token=hw_token
+    except ValueError as exc:
+        st.warning(str(exc))
+        S.homework_loaded_token=hw_token
+
+
+def start_homework_item(i):
+    if S.homework_plan is None or i<0 or i>=len(S.homework_plan['items']):
+        return
+    S.homework_active=i
+    S.kind=S.homework_plan['items'][i]['code']
+    S.index=0
+    new_trial()
+    S.page='trial'
+
+
+def reset_homework_trial():
+    S.index=0
+    new_trial()
+    S.page='trial'
 
 
 def move(page):
@@ -53,6 +94,7 @@ def new_trial():
 
 
 def open_task(code):
+    S.homework_active=None
     S.kind=code
     S.index=0
     new_trial()
@@ -68,6 +110,8 @@ def safe(s):
 
 
 def get_prompts():
+    if S.homework_active is not None and S.homework_plan:
+        return [S.homework_plan['items'][S.homework_active]['prompt']]
     return S.task_bank.get(S.kind,[]) or ['아————']
 
 
@@ -111,8 +155,14 @@ def store_record(raw,analysis):
         'undershoot_pct':training_summary(b,S.settings['target_dbfs'],S.settings['tolerance_db'])['undershoot_pct'],
         'self_assessment_matches_target':self_assessment_agreement(S.evaluation.get('self_rating'),g['delta_db'],S.settings['tolerance_db']),
         'hash':signature,
+        'homework_plan_id':S.homework_plan_id if S.homework_active is not None else '',
+        'homework_item':S.homework_active if S.homework_active is not None else '',
     }
     S.results.append(row)
+    if S.homework_active is not None and S.homework_plan:
+        i=S.homework_active
+        key=str(i)
+        S.homework_progress[key]=min(S.homework_plan['items'][i]['count'],S.homework_progress.get(key,0)+1)
     S.audio_history.append({'label':f"{row['date']} · {row['task']} · 문항 {row['question']}",'data':raw})
     if S.kind=='endurance':
         proposal,msg=recommend_target([dict(r,task='Voice Endurance' if r['kind']=='endurance' else r['task']) for r in S.results],S.settings['target_seconds'])
@@ -123,7 +173,13 @@ def store_record(raw,analysis):
             else:
                 S.pending_target=proposal
                 st.info(f'치료사 목표 변경 제안: {proposal}초 ({msg}). 치료사 화면에서 적용할 수 있어요.')
-    st.success('연습 결과가 저장됐어요.')
+    if S.homework_active is not None:
+        i=S.homework_active
+        count=completed(S.homework_plan,S.homework_progress,i)
+        target=S.homework_plan['items'][i]['count']
+        st.success(f'숙제 저장 완료! {count}/{target}회')
+    else:
+        st.success('연습 결과가 저장됐어요.')
 
 
 def analysis_panel(raw,kind,cache_key):
@@ -224,7 +280,7 @@ def previous_question():
 
 
 def finish_questions():
-    S.page='finished'
+    S.page='homework' if S.homework_active is not None else 'finished'
 
 
 def trial_navigation(location, idx, prompts):
@@ -246,6 +302,16 @@ mark('<div class="brand"><strong><i class="mark">◖</i>VOICE CONTROL</strong><s
 
 if S.page=='home':
     mark('<div class="hero"><div class="hero-icon">♬</div><h1>오늘도 좋은 목소리로<br>시작해 볼까요?</h1><p>내 속도에 맞춰, 편안하게 연습해요.</p></div>')
+    if S.homework_plan:
+        done,target=totals(S.homework_plan,S.homework_progress)
+        mark('<div class="section">📋 오늘의 숙제</div>')
+        st.markdown('**'+safe(S.homework_plan['title'])+'**')
+        st.progress(done/max(1,target),text=f'{done} / {target}회 완료')
+        if st.button('오늘의 숙제 보러 가기 →',type='primary',width='stretch',key='homework_on_home'):
+            move('homework')
+    else:
+        mark('<div class="section">📋 오늘의 숙제</div>')
+        st.info('아직 등록된 숙제가 없어요. 치료사가 숙제 링크를 만들면 이곳에서 연습할 수 있어요.')
     if st.button('연습 시작하기',type='primary',width='stretch',key='go_choose'):
         move('choose')
     st.caption('현재 훈련 방향: '+S.settings['profile'])
@@ -270,6 +336,42 @@ if S.page=='home':
                     if st.button('시작',key=f'home_{t.code}',width='stretch'):
                         open_task(t.code)
     mark(f'<div class="soft">이번 실행에서 저장한 결과 <b>{len(S.results)}개</b> · 목표 발성 시간 <b>{S.settings["target_seconds"]}초</b></div>')
+
+elif S.page=='homework':
+    mark('<div class="kicker">오늘의 목소리 숙제</div>')
+    if S.homework_plan is None:
+        mark('<div class="trial-title">등록된 숙제가 없어요</div>')
+        st.info('치료사에게 숙제 링크를 전달받아 접속해 주세요.')
+        if st.button('홈으로 돌아가기',width='stretch'):move('home')
+    else:
+        plan=S.homework_plan
+        mark('<div class="trial-title">'+safe(plan['title'])+'</div>')
+        st.caption('과제 날짜: '+plan['date'])
+        if plan['note']:
+            st.info(plan['note'])
+        done,target=totals(plan,S.homework_progress)
+        st.progress(done/max(1,target),text=f'총 {done} / {target}회 녹음 저장')
+        for i,item in enumerate(plan['items']):
+            reached=completed(plan,S.homework_progress,i)
+            with st.container(border=True):
+                cols=st.columns([3,1.2],vertical_alignment='center')
+                with cols[0]:
+                    st.markdown('### '+TASK_BY_CODE[item['code']].icon+' '+TASK_BY_CODE[item['code']].title)
+                    st.markdown('**연습할 문장:** '+safe(item['prompt']))
+                    st.caption(f'{reached}/{item["count"]}회 저장 완료')
+                with cols[1]:
+                    label='다시 연습' if reached>=item['count'] else '연습 시작'
+                    if st.button(label,key=f'hw_start_{i}',type='primary' if reached<item['count'] else 'secondary',width='stretch'):
+                        start_homework_item(i)
+                        st.rerun()
+        if done==target:
+            st.success('오늘의 숙제를 모두 마쳤어요!')
+        st.caption('진행 기록은 현재 접속 중에만 유지돼요. 다른 기기와 자동 동기화되지 않으므로 종료 전에 결과를 내려받으세요.')
+        if S.results:
+            rows=[r for r in S.results if r.get('homework_plan_id')==S.homework_plan_id]
+            if rows:
+                df=pd.DataFrame(rows).drop(columns=['hash'],errors='ignore')
+                st.download_button('숙제 결과 CSV 저장',df.to_csv(index=False).encode('utf-8-sig'),file_name='voice_control_homework_results.csv',mime='text/csv',width='stretch')
 
 elif S.page=='choose':
     mark('<div class="kicker">나에게 맞는 연습</div>')
@@ -297,12 +399,20 @@ elif S.page=='trial':
     idx=S.index
     mark(f'<div class="kicker">오늘의 목소리 연습</div>')
     mark(f'<div class="trial-title">{safe(task.title)}</div>')
+    if S.homework_active is not None:
+        hw_i=S.homework_active
+        item=S.homework_plan['items'][hw_i]
+        st.info(f'📋 오늘의 숙제 · {completed(S.homework_plan,S.homework_progress,hw_i)} / {item["count"]}회 완료')
     mark(f'<div class="progressline">{idx+1} / {len(prompts)} 번째 연습</div>')
     st.progress((idx+1)/len(prompts))
     cue=PROFILES[S.settings['profile']]['cue']
     mark(f'<div class="prompt"><div class="pill">문항 {idx+1}</div><div class="word">{safe(prompts[idx])}</div><div class="guide">{safe(task.instruction)}</div></div>')
     st.caption('연습 안내 · '+cue)
-    trial_navigation('top',idx,prompts)
+    if S.homework_active is not None:
+        if st.button('← 숙제 목록으로',key='hw_back_top'):
+            move('homework')
+    else:
+        trial_navigation('top',idx,prompts)
     if S.kind=='echo':
         S.selected_context=st.selectbox('연습 상황',['가족과 대화','전화 통화','병원 방문'],key='echo_context')
     mark('<div class="eyebrow">목소리를 녹음해 보세요</div>')
@@ -326,7 +436,17 @@ elif S.page=='trial':
     else:
         mark('<div class="soft">녹음이 끝나면 결과를 확인할 수 있어요. 결과가 보이지 않을 때는 <b>녹음 저장</b> 후 ‘녹음 불러오기’를 이용해 주세요.</div>')
     st.write('')
-    trial_navigation('bottom',idx,prompts)
+    if S.homework_active is not None:
+        a,b=st.columns(2)
+        with a:
+            if st.button('숙제 목록으로',width='stretch',key='hw_back_bottom'):
+                move('homework')
+        with b:
+            if st.button('다시 녹음하기 →',width='stretch',type='primary',key='hw_retry_bottom'):
+                reset_homework_trial()
+                st.rerun()
+    else:
+        trial_navigation('bottom',idx,prompts)
 
 elif S.page=='finished':
     mark('<div class="trial-title">오늘의 연습을 마쳤어요!</div>')
@@ -354,6 +474,54 @@ elif S.page=='therapist':
         st.info(PROFILES[S.settings['profile']]['description'])
         S.settings['session_tag']=st.text_input('회기 표시명 (개인정보 대신 가명·코드 사용)',value=S.settings['session_tag'],max_chars=40)
         st.caption('이 선택은 과제 추천 순서와 안내문을 변경합니다. 임상적 중재 적합성을 자동으로 판단하지 않습니다.')
+    with st.expander('📋 오늘의 숙제 만들기 · 공유 링크',expanded=True):
+        st.caption('치료사가 숙제 문장과 반복 횟수를 정하면, 환자는 공유 링크로 같은 과제를 열 수 있어요.')
+        hw_title=st.text_input('숙제 제목',value='오늘의 목소리 숙제',max_chars=60,key='hw_title')
+        hw_date=st.date_input('숙제 날짜',value=datetime.now().date(),key='hw_date')
+        hw_note=st.text_area('환자에게 전할 안내 (선택)',placeholder='예: 각 연습 사이 충분히 쉬어 주세요.',max_chars=240,key='hw_note')
+        st.markdown('**숙제 문항 추가**')
+        hw_kind=st.selectbox('연습 종류',[t.code for t in TASKS],format_func=lambda c:TASK_BY_CODE[c].title,key='hw_kind')
+        prompt_options=S.task_bank[hw_kind]
+        hw_prompt_mode=st.radio('문항 입력 방식',['기존 문항 선택','직접 입력'],horizontal=True,key='hw_prompt_mode')
+        if hw_prompt_mode=='기존 문항 선택':
+            hw_prompt=st.selectbox('숙제로 낼 문항',prompt_options,key='hw_prompt_choice')
+        else:
+            hw_prompt=st.text_input('숙제로 낼 문항',placeholder='환자가 읽을 문장이나 발성 지시',max_chars=160,key='hw_prompt_manual')
+        hw_reps=st.number_input('반복 녹음 횟수',min_value=1,max_value=20,value=3,step=1,key='hw_reps')
+        if st.button('숙제 목록에 추가',type='primary',key='hw_add'):
+            if hw_prompt and hw_prompt.strip() and len(S.homework_draft)<8:
+                S.homework_draft.append({'code':hw_kind,'prompt':hw_prompt.strip(),'count':int(hw_reps)})
+                st.rerun()
+            else:
+                st.warning('문항을 입력해 주세요. 숙제는 최대 8개까지 등록할 수 있어요.')
+        for i,item in enumerate(S.homework_draft):
+            col1,col2=st.columns([4,1])
+            with col1:
+                st.markdown(f'**{i+1}. {TASK_BY_CODE[item["code"]].title}** · {item["count"]}회')
+                st.caption(item['prompt'])
+            with col2:
+                if st.button('삭제',key=f'hw_remove_{i}'):
+                    S.homework_draft.pop(i)
+                    st.rerun()
+        if st.button('숙제 등록 및 링크 생성',type='primary',disabled=not S.homework_draft,key='hw_publish'):
+            try:
+                plan=clean_plan({'title':hw_title,'date':hw_date.isoformat(),'note':hw_note,'items':S.homework_draft, 'settings':{k:S.settings[k] for k in ('target_dbfs','tolerance_db','target_seconds','feedback_mode')}})
+                S.homework_plan=plan
+                S.homework_plan_id=plan_id(plan)
+                S.homework_progress={}
+                S.homework_active=None
+                st.success('숙제 등록 완료! 아래 링크를 환자에게 전달해 주세요.')
+            except ValueError as exc:
+                st.error(str(exc))
+        if S.homework_plan:
+            token=encode_plan(S.homework_plan)
+            link='https://voice-control-demo.streamlit.app/?hw='+token
+            st.markdown('**환자에게 전달할 숙제 링크**')
+            st.code(link,language=None)
+            st.link_button('숙제 링크 열어보기 ↗',link,width='stretch')
+            st.caption('링크에는 문항·반복 횟수·목표 강도·허용 범위·안내문이 포함돼요. 환자 이름이나 개인정보를 입력하지 마세요.')
+            st.warning('무료 공개 버전에서는 치료사와 환자의 기록이 자동 공유되지 않습니다. 환자는 숙제 완료 후 CSV를 다운로드해서 치료사에게 전달해야 해요.')
+
     with st.expander('① 기초선 및 목표 설정',expanded=True):
         st.warning('마이크 보정이 없으므로 목표값은 절대 dB SPL이 아닌 상대적인 dBFS입니다. 동일한 장치·거리·입력 설정에서만 비교하세요.')
         st.info('편안한 발성과 치료사 단서 후 발성을 같은 마이크와 거리에서 각각 녹음해 비교하세요.')
@@ -435,11 +603,11 @@ elif S.page=='therapist':
 # Persistent, real navigation (not decorative HTML buttons).
 with st.container(key='bottom_nav'):
     navcols=st.columns(4,gap='small')
-    for col,label,route in zip(navcols,['⌂  홈','◉  연습','▤  기록','⚙  치료사'],['home','choose','upload','therapist']):
+    for col,label,route in zip(navcols,['⌂  홈','☑  숙제','◉  연습','⚙  치료사'],['home','homework','choose','therapist']):
         with col:
             is_active=S.page==route or (S.page=='trial' and route=='choose')
             if st.button(label,type='primary' if is_active else 'secondary',key=f'nav_{route}',width='stretch'):
                 move(route)
 
 st.divider()
-st.caption('VOICE CONTROL v12.0 · 교육·연구용 온라인 프로토타입 | 마이크 보정 없이 절대 dB SPL은 측정하지 않습니다. 결과는 진단이나 치료 효과의 단독 근거가 아닙니다. 종료 전 CSV를 내려받으세요.')
+st.caption('VOICE CONTROL v13.2 · 교육·연구용 온라인 프로토타입 | 마이크 보정 없이 절대 dB SPL은 측정하지 않습니다. 결과는 진단이나 치료 효과의 단독 근거가 아닙니다. 종료 전 CSV를 내려받으세요.')
