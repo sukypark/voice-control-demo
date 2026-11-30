@@ -1,4 +1,4 @@
-"""VOICE CONTROL v7 — one-task-at-a-time clinical voice training prototype.
+"""VOICE CONTROL v12.0 — individualised clinical-practice voice training prototype.
 
 Free, local Streamlit + browser mic. Training acoustics are relative dBFS; not SPL.
 """
@@ -19,21 +19,22 @@ from analysis import analyze_wav
 from advanced_analysis import stability_metrics, quality_metrics
 from adaptive import assess_trial, recommend_target
 from coaching import analyze_goal
+from clinical import PROFILES, training_summary, baseline_comparison, self_assessment_agreement
 from tasks import TASKS, TASK_BY_CODE
 
-st.set_page_config(page_title='VOICE CONTROL | 발성 훈련 v11.1',page_icon='🎙️',layout='wide',initial_sidebar_state='collapsed')
-recorder = declare_component('voice_control_live_v11_4', path=str(Path(__file__).resolve().parent/'live_component'))
+st.set_page_config(page_title='VOICE CONTROL | 발성 훈련 v12.0',page_icon='🎙️',layout='wide',initial_sidebar_state='collapsed')
+recorder = declare_component('voice_control_live_v12', path=str(Path(__file__).resolve().parent/'live_component'))
 # Use one local stylesheet. Pretendard loads when online; system Korean fonts are fallback.
 st.markdown('<style>' + (Path(__file__).resolve().parent / 'styles.css').read_text(encoding='utf-8') + '</style>', unsafe_allow_html=True)
 
 DEFAULT={'target_seconds':5, 'target_dbfs':-24., 'tolerance_db':3.,
          'stability_goal':70, 'f0_floor':75, 'f0_ceiling':500,
-         'feedback_mode':'즉시 결과', 'automatic':False}
+         'feedback_mode':'즉시 결과', 'automatic':False, 'profile':'운동저하형 (파킨슨병 등)', 'session_tag':'시연 회기'}
 for key,value in {
     'page':'home','kind':'endurance','index':0,'settings':DEFAULT.copy(),
     'task_bank':{t.code:list(t.prompts) for t in TASKS},
     'results':[],'notes':[],'audio_history':[],'audio_cache':{},'evaluation':{},'trial_id':0,
-    'review_mode':False,'pending_target':None,'selected_context':'가족과 대화',
+    'review_mode':False,'pending_target':None,'selected_context':'가족과 대화', 'baseline':{},
 }.items():
     if key not in st.session_state: st.session_state[key]=value
 S=st.session_state
@@ -104,6 +105,11 @@ def store_record(raw,analysis):
         'self_rating':S.evaluation.get('self_rating',''),
         'effort':eff,'fatigue':fatigue,'status':status,
         'context':S.selected_context if S.kind=='echo' else '',
+        'profile':S.settings['profile'], 'session_tag':S.settings['session_tag'],
+        'feedback_mode':S.settings['feedback_mode'],
+        'overshoot_pct':training_summary(b,S.settings['target_dbfs'],S.settings['tolerance_db'])['overshoot_pct'],
+        'undershoot_pct':training_summary(b,S.settings['target_dbfs'],S.settings['tolerance_db'])['undershoot_pct'],
+        'self_assessment_matches_target':self_assessment_agreement(S.evaluation.get('self_rating'),g['delta_db'],S.settings['tolerance_db']),
         'hash':signature,
     }
     S.results.append(row)
@@ -139,13 +145,24 @@ def analysis_panel(raw,kind,cache_key):
                 S.evaluation['self_rating']=rating
                 st.rerun()
             return
-    if S.settings['feedback_mode']=='피드백 없음' and not S.review_mode:
-        st.info('이번에는 도움 없이 연습했어요. 준비되면 결과를 확인해 보세요.')
+    if S.settings['feedback_mode'] in ('결과 확인 후', '피드백 없음') and not S.review_mode:
+        st.info('녹음한 목소리를 먼저 들어보고 스스로 평가해 보세요. 준비되면 결과를 확인할 수 있어요.' if S.settings['feedback_mode']=='결과 확인 후' else '이번에는 수치 피드백 없이 연습했어요. 필요하면 결과를 확인할 수 있어요.')
         if st.button('결과 확인하기',type='primary',width='stretch'):
             S.review_mode=True
             st.rerun()
         return
     mark(f'<div class="feedback">{safe(g["message"])}</div>')
+    practice=training_summary(b,S.settings['target_dbfs'],S.settings['tolerance_db'])
+    if practice['clipped']:
+        st.warning('녹음 신호가 일부 포화되었어요. 입력 음량이나 마이크 거리를 조정하고 다시 녹음해 주세요.')
+    if kind in ('power','endurance') and practice['within_pct'] is not None:
+        c0,c1,c2=st.columns(3)
+        c0.metric('목표 범위 유지',f"{practice['within_pct']:.0f}%")
+        c1.metric('목표보다 큰 구간',f"{practice['overshoot_pct']:.0f}%")
+        c2.metric('목표보다 작은 구간',f"{practice['undershoot_pct']:.0f}%")
+        st.caption('상대 강도 기준의 탐색적 비율입니다. 음질·발성 노력·실제 말 명료도를 직접 판정하지 않습니다.')
+    if kind in ('endurance','echo') and practice['last_half_change_db'] is not None:
+        st.caption(f"발화 후반부 − 전반부 상대 강도: {practice['last_half_change_db']:+.1f} dB (마이크 설정에 민감한 참고값)")
     if kind=='endurance':
         st.progress(min(1.,b['longest_s']/max(1,S.settings['target_seconds'])),text=f'목표 {S.settings["target_seconds"]}초 · 연속 활동 {b["longest_s"]:.1f}초')
     elif kind in ('power','awareness'):
@@ -176,7 +193,11 @@ def analysis_panel(raw,kind,cache_key):
             d2.metric('Shimmer','—' if q['shimmer_local_pct'] is None else f'{q["shimmer_local_pct"]:.2f}%')
             st.caption(q.get('quality_warning') or q.get('quality_status',''))
     if kind=='awareness':
-        st.info('나의 평가: '+S.evaluation.get('self_rating','미평가'))
+        rating=S.evaluation.get('self_rating','미평가')
+        st.info('나의 평가: '+rating)
+        match=self_assessment_agreement(rating,g['delta_db'],S.settings['tolerance_db'])
+        if match is not None:
+            st.caption('목표 범위와 자기평가가 일치했어요.' if match else '목표 범위와 자기평가에 차이가 있어요. 녹음을 다시 듣고 비교해 보세요.')
     if kind in ('endurance','power'):
         S.evaluation['effort']=st.selectbox('치료사가 관찰한 발성 노력',['평가하지 않음','관찰되지 않음','경도','뚜렷함'],key=f'effort_{cache_key}')
         S.evaluation['fatigue']=st.selectbox('피로 수준',['평가하지 않음','낮음','보통','높음'],key=f'fatigue_{cache_key}')
@@ -227,6 +248,7 @@ if S.page=='home':
     mark('<div class="hero"><div class="hero-icon">♬</div><h1>오늘도 좋은 목소리로<br>시작해 볼까요?</h1><p>내 속도에 맞춰, 편안하게 연습해요.</p></div>')
     if st.button('연습 시작하기',type='primary',width='stretch',key='go_choose'):
         move('choose')
+    st.caption('현재 훈련 방향: '+S.settings['profile'])
     mark('<div class="section">무엇을 연습해 볼까요?</div>')
     featured=[('endurance','🌿','목소리 오래 내기','목소리를 길게 유지해요','a'),('power','🎯','목표 목소리 찾기','알맞은 크기로 소리 내요','b')]
     columns=st.columns(2,gap='small')
@@ -253,7 +275,11 @@ elif S.page=='choose':
     mark('<div class="kicker">나에게 맞는 연습</div>')
     mark('<div class="trial-title">어떤 연습을 해볼까요?</div>')
     st.caption('한 가지를 골라 차근차근 시작해요.')
-    for num,t in enumerate(TASKS,1):
+    st.info(PROFILES[S.settings['profile']]['description'])
+    st.caption('현재 훈련 방향에 맞는 우선 과제는 위쪽에 표시됩니다. 전체 과제도 이용할 수 있어요.')
+    priority=PROFILES[S.settings['profile']]['primary']
+    ordered=sorted(TASKS,key=lambda t:(t.code not in priority, priority.index(t.code) if t.code in priority else 99))
+    for num,t in enumerate(ordered,1):
         with st.container(border=True):
             a,b=st.columns([3.7,1],vertical_alignment='center')
             with a:
@@ -273,7 +299,9 @@ elif S.page=='trial':
     mark(f'<div class="trial-title">{safe(task.title)}</div>')
     mark(f'<div class="progressline">{idx+1} / {len(prompts)} 번째 연습</div>')
     st.progress((idx+1)/len(prompts))
+    cue=PROFILES[S.settings['profile']]['cue']
     mark(f'<div class="prompt"><div class="pill">문항 {idx+1}</div><div class="word">{safe(prompts[idx])}</div><div class="guide">{safe(task.instruction)}</div></div>')
+    st.caption('연습 안내 · '+cue)
     trial_navigation('top',idx,prompts)
     if S.kind=='echo':
         S.selected_context=st.selectbox('연습 상황',['가족과 대화','전화 통화','병원 방문'],key='echo_context')
@@ -321,23 +349,36 @@ elif S.page=='therapist':
     st.markdown('## 치료사 관리')
     st.caption('환자 화면에는 쉬운 한글 이름이 표시됩니다. 치료사 화면에서는 과제 유형과 목표를 설정할 수 있어요.')
     st.caption('목표와 연습 기록을 확인하고 조절할 수 있어요.')
+    with st.expander('⓪ 중재 방향 및 회기 설정', expanded=True):
+        S.settings['profile']=st.selectbox('중재 대상 유형 (진단 확정이 아닌 훈련 모드)',list(PROFILES),index=list(PROFILES).index(S.settings['profile']))
+        st.info(PROFILES[S.settings['profile']]['description'])
+        S.settings['session_tag']=st.text_input('회기 표시명 (개인정보 대신 가명·코드 사용)',value=S.settings['session_tag'],max_chars=40)
+        st.caption('이 선택은 과제 추천 순서와 안내문을 변경합니다. 임상적 중재 적합성을 자동으로 판단하지 않습니다.')
     with st.expander('① 기초선 및 목표 설정',expanded=True):
         st.warning('마이크 보정이 없으므로 목표값은 절대 dB SPL이 아닌 상대적인 dBFS입니다. 동일한 장치·거리·입력 설정에서만 비교하세요.')
-        st.info('기초선 녹음을 한 뒤 아래 측정 기능을 사용해 상대 강도를 확인할 수 있어요.')
-        baseline=st.audio_input('기초선 녹음 (편안한 /아/)',sample_rate=16000,key='baseline')
-        if baseline:
-            try:
-                b=analyze_wav(baseline.getvalue())
-                st.metric('기초선 중앙 강도','—' if b['median_dbfs'] is None else f'{b["median_dbfs"]:.1f} dBFS')
-                if b['median_dbfs'] is not None and st.button('기초선을 목표 참고값으로 설정'):
-                    S.settings['target_dbfs']=float(b['median_dbfs'])
-                    st.rerun()
-            except Exception as e: st.error(f'기초선 분석 오류: {e}')
+        st.info('편안한 발성과 치료사 단서 후 발성을 같은 마이크와 거리에서 각각 녹음해 비교하세요.')
+        for label,tag in [('편안한 발성','comfortable'),('단서 제공 후 발성','cued')]:
+            recording=st.audio_input(label+' (/아/ 권장)',sample_rate=16000,key='baseline_'+tag)
+            if recording:
+                try:
+                    info=analyze_wav(recording.getvalue())
+                    S.baseline[tag]={'median_dbfs':info['median_dbfs'],'longest_s':info['longest_s']}
+                    st.metric(label+' 상대 강도','측정 불가' if info['median_dbfs'] is None else f"{info['median_dbfs']:.1f} dBFS")
+                except Exception as exc:
+                    st.error(f'기초선 분석 오류: {exc}')
+        if 'comfortable' in S.baseline and 'cued' in S.baseline:
+            diff=baseline_comparison(S.baseline['comfortable'],S.baseline['cued'])
+            st.metric('단서 제공 후 − 편안한 발성','측정 불가' if diff is None else f'{diff:+.1f} dB')
+            st.caption('두 녹음의 상대 강도 차이이며 임상적 호전이나 SPL 변화량을 뜻하지 않습니다.')
+            if S.baseline['cued']['median_dbfs'] is not None and st.button('단서 제공 후 강도를 목표 참고값으로 사용'):
+                S.settings['target_dbfs']=float(S.baseline['cued']['median_dbfs'])
+                st.rerun()
         S.settings['target_dbfs']=st.number_input('상대 강도 목표 (dBFS)',min_value=-60.,max_value=-1.,step=1.,value=float(S.settings['target_dbfs']))
         S.settings['tolerance_db']=st.slider('허용 범위 (± dB)',1.,10.,float(S.settings['tolerance_db']),.5)
         S.settings['target_seconds']=st.slider('발성 지속 목표 (초)',2,15,int(S.settings['target_seconds']))
         S.settings['stability_goal']=st.slider('안정성 비율 연습 기준 (%)',40,95,int(S.settings['stability_goal']),5)
-        S.settings['feedback_mode']=st.selectbox('피드백 제공 방식',['즉시 결과','피드백 없음'],index=['즉시 결과','피드백 없음'].index(S.settings['feedback_mode']))
+        S.settings['feedback_mode']=st.selectbox('피드백 제공 방식',['즉시 결과','결과 확인 후','피드백 없음'],index=['즉시 결과','결과 확인 후','피드백 없음'].index(S.settings['feedback_mode']))
+        st.caption('즉시 결과 → 결과 확인 후 → 피드백 없음 순서로 외부 피드백을 줄이는 연습에 사용할 수 있어요. 피드백 없음도 필요 시 결과를 열람할 수 있습니다.')
         S.settings['automatic']=st.checkbox('동일 목표 3회 성공 시 자동 난이도 조절 허용 (치료사 감독)',value=S.settings['automatic'])
         st.caption('기준값은 교육용 예시이며 임상적으로 검증된 절단값이 아닙니다.')
     with st.expander('② 문항 편집'):
@@ -367,6 +408,10 @@ elif S.page=='therapist':
         if len(chart)>0:
             st.line_chart(chart[['longest_s','stability_pct']].reset_index(drop=True),height=220)
         st.download_button('회기 결과 CSV 저장',df.to_csv(index=False).encode('utf-8-sig'),file_name='voice_control_sessions.csv',mime='text/csv',width='stretch')
+        summary_columns=[c for c in ['date','session_tag','task','longest_s','within_pct','overshoot_pct','undershoot_pct','level_change_db','stability_pct','self_assessment_matches_target'] if c in df.columns]
+        with st.expander('회기 요약 보고서 (CSV)'):
+            st.dataframe(df[summary_columns],hide_index=True,width='stretch')
+            st.download_button('요약 보고서 내려받기',df[summary_columns].to_csv(index=False).encode('utf-8-sig'),file_name='voice_control_clinical_summary.csv',mime='text/csv',width='stretch')
     else:st.info('아직 저장된 결과가 없어요. 문항 결과에서 기록 저장을 눌러 주세요.')
     with st.expander('⑤ 이전 녹음 듣고 비교하기'):
         st.caption('현재 실행 세션에서 기록한 녹음을 선택해 다시 들을 수 있어요. 종료하면 메모리에서 사라집니다.')
@@ -397,4 +442,4 @@ with st.container(key='bottom_nav'):
                 move(route)
 
 st.divider()
-st.caption('VOICE CONTROL v11.2 · 교육용 로컬 프로토타입 | 마이크 보정 없이 절대 dB SPL은 측정하지 않습니다. 결과는 진단이나 치료 효과의 단독 근거가 아닙니다. 종료 전 CSV를 내려받으세요.')
+st.caption('VOICE CONTROL v12.0 · 교육·연구용 온라인 프로토타입 | 마이크 보정 없이 절대 dB SPL은 측정하지 않습니다. 결과는 진단이나 치료 효과의 단독 근거가 아닙니다. 종료 전 CSV를 내려받으세요.')
