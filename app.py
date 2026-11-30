@@ -1,4 +1,4 @@
-"""VOICE CONTROL v13.2 — individualised clinical-practice voice training prototype.
+"""VOICE CONTROL v13.4 — individualised clinical-practice voice training prototype.
 
 Free, local Streamlit + browser mic. Training acoustics are relative dBFS; not SPL.
 """
@@ -23,8 +23,8 @@ from clinical import PROFILES, training_summary, baseline_comparison, self_asses
 from tasks import TASKS, TASK_BY_CODE
 from homework import clean_plan, encode_plan, decode_plan, plan_id, totals, completed, today_korea
 
-st.set_page_config(page_title='VOICE CONTROL | 발성 훈련 v13.2',page_icon='🎙️',layout='wide',initial_sidebar_state='collapsed')
-recorder = declare_component('voice_control_live_v13_2', path=str(Path(__file__).resolve().parent/'live_component'))
+st.set_page_config(page_title='VOICE CONTROL | 발성 훈련 v13.4',page_icon='🎙️',layout='wide',initial_sidebar_state='collapsed')
+recorder = declare_component('voice_control_live_v13_4', path=str(Path(__file__).resolve().parent/'live_component'))
 # Use one local stylesheet. Pretendard loads when online; system Korean fonts are fallback.
 st.markdown('<style>' + (Path(__file__).resolve().parent / 'styles.css').read_text(encoding='utf-8') + '</style>', unsafe_allow_html=True)
 
@@ -237,8 +237,47 @@ def analysis_panel(raw,kind,cache_key):
         c1,c2=st.columns(2)
         c1.metric('중단 추정',f'{b["interruptions"]}회')
         c2.metric('전·후반 강도 변화','측정 불가' if b['level_change_db'] is None else f'{b["level_change_db"]:+.1f} dB')
-        st.line_chart(pd.DataFrame({'시간 (초)':b['times'],'상대 강도 (dBFS)':b['dbfs']}).set_index('시간 (초)'),height=230)
-        st.caption('dBFS는 녹음장치의 디지털 상대 강도이며, 보정된 dB SPL이 아닙니다.')
+        st.markdown('**① 시간에 따른 목소리 강도와 목표 범위**')
+        levels=np.asarray(b['dbfs'],dtype=float)
+        times=np.asarray(b['times'],dtype=float)
+        active=np.asarray(b['activity'],dtype=bool)
+        level_chart=pd.DataFrame({
+            '시간 (초)':times,
+            '내 목소리 (dBFS)':np.where(active,levels,np.nan),
+            '목표 상한':float(S.settings['target_dbfs']+S.settings['tolerance_db']),
+            '목표 하한':float(S.settings['target_dbfs']-S.settings['tolerance_db']),
+        }).set_index('시간 (초)')
+        st.line_chart(level_chart,height=260)
+        st.caption('음성 활동으로 추정된 구간만 표시합니다. 두 목표선 사이에 위치하면 설정된 목표 범위예요. 절대 dB SPL이 아닙니다.')
+        values=levels[active]
+        if values.size>=20:
+            half=values.size//2
+            st.markdown('**② 발화 전반부와 후반부 강도 비교**')
+            halves=pd.DataFrame({'구간':['전반부','후반부'],
+                '중앙 강도 (dBFS)':[float(np.median(values[:half])),float(np.median(values[half:]))]}).set_index('구간')
+            st.bar_chart(halves,height=230)
+            st.caption('음성 활동 구간을 앞·뒤 절반으로 나눈 비교입니다. 더 작은 음수일수록 녹음 신호의 상대 강도가 낮습니다.')
+        else:
+            st.caption('전·후반 비교에 필요한 음성 활동이 충분하지 않아요.')
+        st.markdown('**③ 음도(F0) 변화 · 녹음 후 분석**')
+        if st.checkbox('F0 시간 그래프 보기',key=f'f0_chart_{cache_key}'):
+            try:
+                import soundfile as sf
+                import parselmouth
+                samples,sr=sf.read(io.BytesIO(raw),dtype='float64',always_2d=True)
+                signal=samples.mean(axis=1)
+                pitch=parselmouth.Sound(signal,sampling_frequency=sr).to_pitch_ac(
+                    time_step=.03,pitch_floor=S.settings['f0_floor'],pitch_ceiling=S.settings['f0_ceiling'])
+                f0=np.asarray(pitch.selected_array['frequency'],dtype=float)
+                f0=np.where((f0>0)&np.isfinite(f0),f0,np.nan)
+                if np.isfinite(f0).sum()>=10:
+                    f0_chart=pd.DataFrame({'시간 (초)':pitch.xs(),'F0 (Hz)':f0}).set_index('시간 (초)')
+                    st.line_chart(f0_chart,height=230)
+                    st.caption('끊긴 부분은 음도 추정이 어려운 구간입니다. 연결 발화와 불규칙·기식성 음성에서는 오차가 커질 수 있습니다.')
+                else:st.info('안정적인 음도 추정 구간이 충분하지 않아요.')
+            except Exception as exc:
+                st.info(f'음도 그래프를 계산할 수 없어요. ({type(exc).__name__})')
+        st.caption('음도 그래프는 실시간이 아닌 녹음 후 참고 분석이며, 음질 진단 지표가 아닙니다.')
         if q:
             st.write('**Praat 기반 음질 관련 지표 (탐색적)**')
             d1,d2=st.columns(2)
@@ -416,7 +455,7 @@ elif S.page=='trial':
     if S.kind=='echo':
         S.selected_context=st.selectbox('연습 상황',['가족과 대화','전화 통화','병원 방문'],key='echo_context')
     mark('<div class="eyebrow">목소리를 녹음해 보세요</div>')
-    value=recorder(key=f'live_{S.kind}_{S.trial_id}',default=None)
+    value=recorder(key=f'live_{S.kind}_{S.trial_id}',default=None,task_kind=S.kind, target_dbfs=float(S.settings['target_dbfs']),tolerance_db=float(S.settings['tolerance_db']),goal_seconds=int(S.settings['target_seconds']), feedback_mode=S.settings['feedback_mode'])
     raw=None
     if isinstance(value,str):
         try:value=json.loads(value)
@@ -572,9 +611,19 @@ elif S.page=='therapist':
     if S.results:
         df=pd.DataFrame(S.results).drop(columns=['hash'])
         st.dataframe(df,width='stretch',hide_index=True)
-        chart=df[df['kind']=='endurance']
-        if len(chart)>0:
-            st.line_chart(chart[['longest_s','stability_pct']].reset_index(drop=True),height=220)
+        with st.expander('④ 회기별 수행 변화 그래프',expanded=True):
+            st.caption('그래프의 가로축은 현재 접속 중 기록한 연습 순서예요. 서로 다른 기기의 기록은 합쳐지지 않습니다.')
+            trend=df.reset_index(drop=True)
+            if 'longest_s' in trend.columns:
+                st.markdown('**발성 지속시간 변화 (초)**')
+                st.line_chart(trend[['longest_s']].rename(columns={'longest_s':'연속 발성 시간 (초)'}),height=210)
+            useful=[col for col in ['within_pct','overshoot_pct','undershoot_pct'] if col in trend.columns]
+            if useful:
+                st.markdown('**목표 범위 유지·초과·미달 비율 (%)**')
+                st.line_chart(trend[useful].rename(columns={'within_pct':'목표 범위','overshoot_pct':'초과','undershoot_pct':'미달'}),height=230)
+            if 'stability_pct' in trend.columns:
+                st.markdown('**상대 강도 안정성 변화 (%)**')
+                st.line_chart(trend[['stability_pct']].rename(columns={'stability_pct':'안정성 (%)'}),height=200)
         st.download_button('회기 결과 CSV 저장',df.to_csv(index=False).encode('utf-8-sig'),file_name='voice_control_sessions.csv',mime='text/csv',width='stretch')
         summary_columns=[c for c in ['date','session_tag','task','longest_s','within_pct','overshoot_pct','undershoot_pct','level_change_db','stability_pct','self_assessment_matches_target'] if c in df.columns]
         with st.expander('회기 요약 보고서 (CSV)'):
@@ -610,4 +659,4 @@ with st.container(key='bottom_nav'):
                 move(route)
 
 st.divider()
-st.caption('VOICE CONTROL v13.2 · 교육·연구용 온라인 프로토타입 | 마이크 보정 없이 절대 dB SPL은 측정하지 않습니다. 결과는 진단이나 치료 효과의 단독 근거가 아닙니다. 종료 전 CSV를 내려받으세요.')
+st.caption('VOICE CONTROL v13.4 · 교육·연구용 온라인 프로토타입 | 마이크 보정 없이 절대 dB SPL은 측정하지 않습니다. 결과는 진단이나 치료 효과의 단독 근거가 아닙니다. 종료 전 CSV를 내려받으세요.')
