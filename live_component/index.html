@@ -28,7 +28,34 @@ button{border:1px solid #D3E0EF;background:white;border-radius:14px;padding:13px
 .download{display:none;background:#EDF3FB;border:1px solid #D2E2F6;text-decoration:none;border-radius:14px;padding:13px 14px;font-size:15px;font-weight:780;color:#31598B;min-width:150px;text-align:center}
 .note{font-size:13px;color:#74849A;line-height:1.72;margin-top:18px}#timer{font-variant-numeric:tabular-nums;font-weight:760;color:#355E9B}#error{color:#AD4040;font-size:13px;margin-top:8px;white-space:pre-wrap;display:none}
 @media(max-width:520px){.panel{padding:17px}.orb-zone{height:214px}.goal-ring{width:150px;height:150px}.buttons button{flex:1;min-width:100px}.status{font-size:26px}.desc{font-size:15px}}
-</style></head><body><div class="panel"><div class="top"><div class="tag">● 실시간 목소리 안내</div><div class="small">녹음 <span id="timer">00:00</span> / 최대 30초</div></div><div class="stage"><div class="orb-zone"><div class="goal-ring" id="goalRing"><div class="orb idle" id="orb" aria-hidden="true"></div></div></div><div class="status idle" id="status" role="status">녹음을 시작해 주세요</div><div class="desc" id="desc">작은 원이 현재 목소리예요. 점선 원에 가까워지면 좋아요.</div></div><div class="legend"><span><span class="dot green"></span>좋아요</span><span><span class="dot yellow"></span>조금 더 맞춰봐요</span><span><span class="dot red"></span>목소리를 조절해 보세요</span></div><div class="current" id="currentText">현재 상태: <b>대기 중</b></div><div class="holdline" id="holdline"><span>알맞은 목소리를 유지한 시간 (참고)</span><strong id="held">0.0초</strong></div><div class="buttons"><button class="primary" id="start">🎙 녹음 시작</button><button id="stop" disabled>■ 녹음 마치기</button><a class="download" id="download" download="voice_control_recording.wav">⬇ 녹음 WAV 저장</a></div><div id="error"></div><div class="note">가운데 <b>작은 원은 현재 목소리</b>, 바깥의 <b>점선 원은 목표 크기</b>를 뜻해요. 목표에 가까우면 초록색, 조금 멀면 노란색, 많이 멀면 빨간색으로 바뀌어요. 화면의 크기는 <b>마이크 입력의 상대 강도(dBFS)</b>를 바탕으로 계산한 값이에요.</div></div>
+
+/* v13.3: optional rolling intensity chart; circle remains the primary display */
+.graph-toggle{display:block;min-height:42px;margin:15px auto 0;padding:9px 18px;border-radius:14px;border:1px solid #C9D8EB;background:#FFF;font-size:15px;font-weight:790;color:#355E9B;cursor:pointer}
+.live-graph{background:#FFF;border:1px solid #E0E8F3;border-radius:18px;margin-top:14px;padding:17px 13px 12px}
+.live-graph[hidden]{display:none}
+.live-graph strong{font-size:15px;color:#29496F}
+.live-graph canvas{width:100%;height:205px;display:block;margin-top:12px}
+.live-graph p{font-size:12px;line-height:1.6;color:#71839B;margin:8px 0 0}
+
+/* v13.4 — task-specific training displays; original circle untouched */
+.view-switch{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.view-switch button{min-height:41px;min-width:100px;padding:9px 14px;border-radius:99px;font-size:14px;font-weight:800}
+.view-switch button[aria-pressed="true"]{background:#E5F1ED;color:#216C60;border-color:#8CCBB5}
+.task-view{background:#FFF;border:1px solid #E3EAF3;border-radius:20px;padding:19px 18px 16px;margin-top:12px}
+.task-view[hidden],.stage[hidden],.view-switch[hidden]{display:none}
+.task-title{font-size:20px;font-weight:860;color:#263B56;margin-bottom:7px;text-align:center}
+.pitch-switch{display:flex;justify-content:center;margin-bottom:8px}.pitch-switch[hidden]{display:none}.pitch-switch button{min-height:35px;min-width:145px;font-size:13px;padding:8px 12px}.pitch-switch button[aria-pressed="true"]{background:#EAF2FA;border-color:#A6BDD9}.task-sub{font-size:15px;line-height:1.6;color:#667A94;text-align:center;margin:0 0 12px}
+.task-view canvas{width:100%;display:block;height:245px}
+.task-foot{font-size:14px;line-height:1.65;color:#61758D;text-align:center;margin-top:10px}
+.task-foot strong{font-size:17px;color:#286B68}
+.step-labels{display:flex;justify-content:space-around;gap:5px;margin-top:4px;font-size:15px;font-weight:790;color:#324A66}
+.step-labels span{flex:1;text-align:center}
+.chart-legend{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;font-size:13px;color:#637891;font-weight:760;margin-top:7px}
+.chart-legend b{display:inline-block;width:13px;height:4px;vertical-align:middle;margin-right:5px;border-radius:2px}
+.therapist-hint{font-size:12px;color:#8190A4;margin-top:8px;text-align:center}
+@media(max-width:520px){.task-view{padding:15px 10px 12px}.task-view canvas{height:216px}.task-title{font-size:18px}.step-labels{font-size:13px}}
+</style></head><body><div class="panel"><div class="top"><div class="tag">● 실시간 목소리 안내</div><div class="small">녹음 <span id="timer">00:00</span> / 최대 30초</div></div><div class="stage" id="circleStage"><div class="orb-zone"><div class="goal-ring" id="goalRing"><div class="orb idle" id="orb" aria-hidden="true"></div></div></div><div class="status idle" id="status" role="status">녹음을 시작해 주세요</div><div class="desc" id="desc">작은 원이 현재 목소리예요. 점선 원에 가까워지면 좋아요.</div></div><div id="viewSwitch" class="view-switch" hidden><button id="taskViewBtn" type="button" aria-pressed="true">훈련 그래프</button><button id="circleViewBtn" type="button" aria-pressed="false">◯ 원형 보기</button></div>
+<section class="task-view" id="taskView" hidden><div id="taskTitle" class="task-title"></div><p class="task-sub" id="taskSub"></p><div id="pitchSwitch" class="pitch-switch" hidden><button type="button" id="intensityBtn" aria-pressed="true">강도 단계</button><button type="button" id="pitchBtn" aria-pressed="false">음도(Hz) 변화</button></div><canvas id="taskCanvas" role="img" aria-label="훈련 목표와 현재 마이크 신호를 비교한 그래프"></canvas><div id="taskLegend" class="chart-legend"></div><div id="taskSteps" class="step-labels" hidden></div><div id="taskFoot" class="task-foot"></div><div class="therapist-hint">입력 장치에 따른 상대 강도(dBFS) · 화면의 수치는 임상 보정된 dB SPL이 아닙니다.</div></section><div class="legend" id="circleLegend"><span><span class="dot green"></span>좋아요</span><span><span class="dot yellow"></span>조금 더 맞춰봐요</span><span><span class="dot red"></span>목소리를 조절해 보세요</span></div><div class="current" id="currentText">현재 상태: <b>대기 중</b></div><div class="holdline" id="holdline"><span>알맞은 목소리를 유지한 시간 (참고)</span><strong id="held">0.0초</strong></div><button id="graphToggle" class="graph-toggle" type="button" aria-expanded="false">📈 실시간 강도 변화 그래프 보기</button><section id="liveGraphSection" class="live-graph" hidden><strong>목소리 크기 변화 · 최근 20초</strong><canvas id="liveGraph" role="img" aria-label="실시간 상대 음성 강도와 목표 범위의 변화 그래프"></canvas><p>파란 선: 현재 목소리 · 연한 초록 영역: 목표 범위 · 세로축: 상대 강도(dBFS)</p></section><div class="buttons"><button class="primary" id="start">🎙 녹음 시작</button><button id="stop" disabled>■ 녹음 마치기</button><a class="download" id="download" download="voice_control_recording.wav">⬇ 녹음 WAV 저장</a></div><div id="error"></div><div class="note">가운데 <b>작은 원은 현재 목소리</b>, 바깥의 <b>점선 원은 목표 크기</b>를 뜻해요. 목표에 가까우면 초록색, 조금 멀면 노란색, 많이 멀면 빨간색으로 바뀌어요. 화면의 크기는 <b>마이크 입력의 상대 강도(dBFS)</b>를 바탕으로 계산한 값이에요.</div></div>
 <script>
 (function(){
 'use strict';
@@ -36,14 +63,46 @@ const $=id=>document.getElementById(id);
 let lastObjectUrl=null; let stream=null, ctx=null, source=null, processor=null, analyser=null, zero=null, raf=null, chunks=[], total=0, sampleRate=16000, started=0, running=false, ended=false;
 const maxSec=30;
 let targetDb=-24,toleranceDb=3,feedbackMode='즉시 결과';
-let held=0,prevFrameAt=0,smoothDb=null;
+let held=0,prevFrameAt=0,smoothDb=null,goalSeconds=5;
+let graphOpen=false,trace=[],lastTraceAt=0;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function feedbackVisible(){return feedbackMode==='즉시 결과'}
+function graphDraw(){
+ if(!graphOpen)return;
+ const canvas=$('liveGraph');const area=canvas.getBoundingClientRect();
+ const w=Math.max(260,area.width||500),h=205,dpr=Math.min(window.devicePixelRatio||1,2);
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ const g=canvas.getContext('2d');g.scale(dpr,dpr);
+ const left=46,right=w-14,top=16,bottom=h-28,lo=-65,hi=0;
+ const yy=v=>top+(hi-clamp(v,lo,hi))/(hi-lo)*(bottom-top);
+ g.clearRect(0,0,w,h);g.fillStyle='#FAFCFF';g.fillRect(left,top,right-left,bottom-top);
+ const yl=yy(targetDb-toleranceDb),yu=yy(targetDb+toleranceDb);
+ g.fillStyle='rgba(65,178,128,.14)';g.fillRect(left,yu,right-left,yl-yu);
+ for(const level of [-60,-45,-30,-15,0]){let y=yy(level);g.beginPath();g.strokeStyle='#E8EDF4';g.lineWidth=1;g.moveTo(left,y);g.lineTo(right,y);g.stroke();g.font='12px sans-serif';g.fillStyle='#667C97';g.fillText(String(level),6,y+4)}
+ g.setLineDash([5,5]);g.strokeStyle='#42A785';g.lineWidth=1.5;
+ for(const limit of [targetDb-toleranceDb,targetDb+toleranceDb]){const y=yy(limit);g.beginPath();g.moveTo(left,y);g.lineTo(right,y);g.stroke()}
+ g.setLineDash([]);
+ if(trace.length){const maxT=trace[trace.length-1].t,minT=Math.max(0,maxT-20);const visible=trace.filter(pt=>pt.t>=minT);const xx=t=>left+(t-minT)/20*(right-left);
+  g.beginPath();g.lineWidth=2.4;g.strokeStyle='#315F9A';
+  visible.forEach((pt,i)=>{const x=xx(pt.t),y=yy(pt.db);if(i===0)g.moveTo(x,y);else g.lineTo(x,y)});g.stroke();
+  g.fillStyle='#647892';g.font='11px sans-serif';g.fillText(Math.round(minT)+'초',left,bottom+18);g.fillText(Math.round(minT+20)+'초',right-28,bottom+18);
+ }
+}
+$('graphToggle').addEventListener('click',()=>{
+ if(!feedbackVisible())return;
+ graphOpen=!graphOpen;$('liveGraphSection').hidden=!graphOpen;
+ $('graphToggle').setAttribute('aria-expanded',String(graphOpen));
+ $('graphToggle').textContent=graphOpen?'📉 실시간 강도 그래프 접기':'📈 실시간 강도 변화 그래프 보기';
+ if(graphOpen)graphDraw();height();
+});
+window.addEventListener('resize',()=>{if(graphOpen)graphDraw();});
 function initFeedback(){
  const visible=feedbackVisible();
  $('goalRing').style.visibility=visible?'visible':'hidden';
  $('holdline').style.display=visible?'flex':'none';
  $('currentText').style.display=visible?'block':'none';
+ $('graphToggle').style.display=visible?'block':'none';
+ if(!visible){graphOpen=false;$('liveGraphSection').hidden=true;$('graphToggle').setAttribute('aria-expanded','false');$('graphToggle').textContent='📈 실시간 강도 변화 그래프 보기';}
  if(!visible) ui('스스로 연습해 보세요','녹음이 끝난 뒤 목소리를 확인할 수 있어요.');
 }
 function height(){window.parent.postMessage({isStreamlitMessage:true,type:'streamlit:setFrameHeight',height:document.documentElement.scrollHeight+12},'*')}
@@ -53,7 +112,9 @@ window.addEventListener('message',e=>{if(e.data&&e.data.type==='streamlit:render
  if(Number.isFinite(Number(a.target_dbfs)))targetDb=clamp(Number(a.target_dbfs),-60,-1);
  if(Number.isFinite(Number(a.tolerance_db)))toleranceDb=clamp(Number(a.tolerance_db),1,10);
  if(typeof a.feedback_mode==='string')feedbackMode=a.feedback_mode;
- initFeedback();height();
+ if(typeof a.task_kind==='string')taskKind=a.task_kind;
+ if(Number.isFinite(Number(a.goal_seconds)))goalSeconds=clamp(Number(a.goal_seconds),2,30);
+ initFeedback();taskDisplay();height();
 }});
 function ui(status,desc){$('status').textContent=status;$('desc').textContent=desc}
 function setState(state,label){
@@ -70,6 +131,12 @@ function visual(){
  let sum=0;for(let i=0;i<a.length;i++)sum+=a[i]*a[i];
  const rms=Math.sqrt(sum/a.length);const db=20*Math.log10(Math.max(rms,1e-6));
  smoothDb=smoothDb===null?db:smoothDb*.65+db*.35;
+ const traceAt=performance.now();
+ if(feedbackVisible()&&traceAt-lastTraceAt>110){
+    trace.push({t:(traceAt-started)/1000,db:smoothDb});lastTraceAt=traceAt;
+    if(trace.length>230)trace.shift();
+    if(graphOpen)graphDraw();
+ }
  const hasVoice=rms>0.001;
  const diff=Math.abs(smoothDb-targetDb);
  const targetScale=1.0;
@@ -80,7 +147,7 @@ function visual(){
  const inRange=hasVoice&&smoothDb>=targetDb-toleranceDb&&smoothDb<=targetDb+toleranceDb;
  const now=performance.now();const dt=prevFrameAt?clamp((now-prevFrameAt)/1000,0,.12):0;prevFrameAt=now;
  if(inRange)held+=dt;
- $('held').textContent=held.toFixed(1)+'초';
+ $('held').textContent=held.toFixed(1)+'초';taskTick();
  if(feedbackVisible()){
    if(!hasVoice){setState('idle');ui('목소리를 기다려요','편안하게 소리를 내보세요.');$('status').className='status idle';}
    else if(diff<=toleranceDb){setState('good');ui('좋아요!','지금처럼 편안하게 이어가 보세요.');$('status').className='status good';}
@@ -97,7 +164,7 @@ function visual(){
  if(total/sampleRate>=maxSec){stopRecording();return;}
  raf=requestAnimationFrame(visual);
 }
-async function begin(){if(running)return; if(lastObjectUrl){URL.revokeObjectURL(lastObjectUrl);lastObjectUrl=null;}$('download').style.display='none';$('error').style.display='none';$('start').disabled=true;ended=false;chunks=[];total=0;held=0;prevFrameAt=0;smoothDb=null;setState('idle');$('orb').style.transform='scale(.55)';
+async function begin(){if(running)return; if(lastObjectUrl){URL.revokeObjectURL(lastObjectUrl);lastObjectUrl=null;}$('download').style.display='none';$('error').style.display='none';$('start').disabled=true;ended=false;chunks=[];total=0;held=0;prevFrameAt=0;smoothDb=null;trace=[];lastTraceAt=0;levelTrail=[];pitchTrail=[];lastTaskSample=0;setState('idle');$('orb').style.transform='scale(.55)';
 try{
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('이 브라우저에서 마이크를 사용할 수 없어요. Chrome/Edge에서 HTTPS 주소로 접속해 주세요.');
  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
@@ -112,6 +179,144 @@ function cleanup(){running=false;if(raf)cancelAnimationFrame(raf);try{if(process
 function wavEncode(input,inRate,outRate){let ratio=inRate/outRate;let outlen=Math.max(1,Math.floor(input.length/ratio));let buffer=new ArrayBuffer(44+outlen*2);let dv=new DataView(buffer);function str(off,s){for(let i=0;i<s.length;i++)dv.setUint8(off+i,s.charCodeAt(i))}str(0,'RIFF');dv.setUint32(4,36+outlen*2,true);str(8,'WAVE');str(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,outRate,true);dv.setUint32(28,outRate*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);str(36,'data');dv.setUint32(40,outlen*2,true);for(let i=0;i<outlen;i++){const pos=i*ratio,lo=Math.min(input.length-1,Math.floor(pos)),hi=Math.min(input.length-1,lo+1),v=input[lo]*(1-(pos-lo))+input[hi]*(pos-lo);dv.setInt16(44+i*2,Math.max(-32768,Math.min(32767,Math.round(v<0?v*32768:v*32767))),true)}return new Uint8Array(buffer)}
 function b64(bytes){let s='',step=8192;for(let i=0;i<bytes.length;i+=step)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+step));return btoa(s)}
 function stopRecording(){if(!running||ended)return;ended=true;running=false;const n=total,rate=sampleRate;cleanup();$('stop').disabled=true;$('start').disabled=false;setState('idle');$('orb').style.transform='scale(.55)';$('currentText').innerHTML='현재 상태: <b>녹음 완료</b>';if(n<rate*.25){ui('녹음이 너무 짧아요','0.25초 이상 녹음해 주세요.');height();return}try{let joined=new Float32Array(n);let p=0;for(const c of chunks){joined.set(c,p);p+=c.length}chunks=[];const bytes=wavEncode(joined,rate,16000);lastObjectUrl=URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}));$('download').href=lastObjectUrl;$('download').style.display='inline-block';ui('녹음 완료!','아래 결과가 없으면 WAV 저장 → 파일 업로드로 분석해 주세요.');window.parent.postMessage({isStreamlitMessage:true,type:'streamlit:setComponentValue',value:{wav_base64:b64(bytes),created_at:Date.now()},dataType:'json'},'*');height();}catch(e){ui('녹음 처리 실패','기본 녹음 기능을 사용해 주세요.');$('error').textContent=e.message;$('error').style.display='block';height()}}
-$('start').addEventListener('click',begin);$('stop').addEventListener('click',stopRecording);window.addEventListener('pagehide',()=>{cleanup();if(lastObjectUrl)URL.revokeObjectURL(lastObjectUrl)});initFeedback();
+$('start').addEventListener('click',begin);$('stop').addEventListener('click',stopRecording);window.addEventListener('pagehide',()=>{cleanup();if(lastObjectUrl)URL.revokeObjectURL(lastObjectUrl)});
+/* v13.4: display selection per training task, driven by the actual microphone */
+let taskKind='endurance', taskGraphMode=true, pitchView=false, levelTrail=[], pitchTrail=[], lastTaskSample=0;
+const isSpecial=()=>['power','endurance','switch'].includes(taskKind);
+const taskEl=id=>$(id);
+function themeTask(){
+ const meta={
+ power:['목표 목소리 크기 맞추기','검은 바늘이 초록색 목표 구간에 닿도록 편안하게 발성해 보세요.'],
+ endurance:['목소리 끝까지 유지하기','파란 선이 초록색 목표 범위 안에서 끝까지 이어지도록 발성해 보세요.'],
+ switch:['목소리 크기 단계적으로 바꾸기','편안하게 → 조금 크게 → 충분히 크게 순서로 발성해 보세요.']
+ }[taskKind];
+ if(!meta)return;
+ taskEl('taskTitle').textContent=(taskKind==='switch'&&pitchView)?'음도(Hz) 변화 관찰':meta[0];taskEl('taskSub').textContent=(taskKind==='switch'&&pitchView)?'목소리 높낮이의 변화를 관찰해 보세요. 음도 목표선은 아직 설정되지 않았어요.':meta[1];
+ taskEl('pitchSwitch').hidden=taskKind!=='switch';taskEl('intensityBtn').setAttribute('aria-pressed',String(!pitchView));taskEl('pitchBtn').setAttribute('aria-pressed',String(pitchView));
+ const stepped=taskKind==='switch';
+ taskEl('taskSteps').hidden=!stepped||pitchView;
+ if(stepped)taskEl('taskSteps').innerHTML='<span>편안하게</span><span>조금 크게</span><span>충분히 크게</span>';
+ taskEl('taskLegend').innerHTML=(taskKind==='switch'&&pitchView)?'<span><b style="background:#4F88BD"></b>추정 음도</span>':'<span><b style="background:#4F88BD"></b>현재 목소리</span><span><b style="background:#26998D"></b>목표</span>';
+}
+function taskDisplay(){
+ const active=isSpecial() && feedbackVisible();
+ taskEl('viewSwitch').hidden=!active;
+ const chart=active&&taskGraphMode;
+ taskEl('taskView').hidden=!chart;
+ taskEl('circleStage').hidden=chart;
+ taskEl('circleLegend').hidden=chart;
+ taskEl('currentText').style.display=chart?'none':(feedbackVisible()?'block':'none');
+ taskEl('graphToggle').style.display=chart?'none':(feedbackVisible()?'block':'none');
+ if(chart){taskEl('liveGraphSection').hidden=true;graphOpen=false;themeTask();drawTask();}
+ taskEl('taskViewBtn').setAttribute('aria-pressed',String(taskGraphMode));
+ taskEl('circleViewBtn').setAttribute('aria-pressed',String(!taskGraphMode));
+ height();
+}
+taskEl('taskViewBtn').addEventListener('click',()=>{taskGraphMode=true;taskDisplay()});
+taskEl('circleViewBtn').addEventListener('click',()=>{taskGraphMode=false;taskDisplay()});
+taskEl('pitchBtn').addEventListener('click',()=>{pitchView=true;themeTask();drawTask()});
+taskEl('intensityBtn').addEventListener('click',()=>{pitchView=false;themeTask();drawTask()});
+function taskCanvas(){
+ const c=taskEl('taskCanvas'),w=Math.max(280,c.getBoundingClientRect().width||650),h=245;
+ const dpr=Math.min(devicePixelRatio||1,2);c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
+ const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return {g,w,h};
+}
+function drawTask(){
+ if(taskEl('taskView').hidden)return;
+ const {g,w,h}=taskCanvas();
+ if(taskKind==='power')drawGauge(g,w,h);
+ else if(taskKind==='endurance')drawEndurance(g,w,h);
+ else if(taskKind==='switch') {if(pitchView)drawPitch(g,w,h);else drawSwitch(g,w,h);}
+}
+function drawGauge(g,w,h){
+ const cx=w/2,cy=h*.90,r=Math.min(w*.42,h*.76);
+ // Large semicircular gauge, target arc centered at reference target.
+ const start=Math.PI,end=2*Math.PI;
+ g.beginPath();g.arc(cx,cy,r,start,end);g.strokeStyle='#E8EDF3';g.lineWidth=23;g.lineCap='round';g.stroke();
+ // A clinical relative scale; target segment follows configured target and tolerance.
+ const min=Math.min(-65,targetDb-24),max=Math.max(-1,targetDb+16);
+ const pos=v=>Math.PI+(clamp(v,min,max)-min)/(max-min)*Math.PI;
+ g.beginPath();g.arc(cx,cy,r,pos(targetDb-toleranceDb),pos(targetDb+toleranceDb));g.strokeStyle='#26998D';g.lineWidth=24;g.lineCap='butt';g.stroke();
+ // Fixed location to avoid presenting a fake measurement before mic is on.
+ const measured=(running&&smoothDb!==null)?smoothDb:null;
+ if(measured!==null){const a=pos(measured);g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a)*(r-26),cy+Math.sin(a)*(r-26));g.strokeStyle='#18324A';g.lineWidth=6;g.lineCap='round';g.stroke()}
+ g.beginPath();g.arc(cx,cy,10,0,Math.PI*2);g.fillStyle='#18324A';g.fill();
+ g.font='700 15px Pretendard, sans-serif';g.fillStyle='#5B6D83';g.textAlign='left';g.fillText('작아요',cx-r-6,cy+25);g.textAlign='right';g.fillText('커요',cx+r+6,cy+25);
+ g.textAlign='center';g.fillStyle='#2B6480';g.font='850 19px Pretendard, sans-serif';g.fillText(measured===null?'녹음을 시작해 주세요':measured.toFixed(1)+' dBFS',cx,cy-37);
+ taskEl('taskFoot').innerHTML='초록색 부분이 <strong>목표 범위</strong>예요. 너무 크게 내는 것도 목표는 아니에요.';
+}
+function chartArea(g,w,h){
+ const left=45,right=w-14,top=18,bottom=h-30;
+ g.fillStyle='#FAFCFF';g.fillRect(left,top,right-left,bottom-top);
+ const lo=Math.min(-65,targetDb-26),hi=Math.min(0,Math.max(-2,targetDb+18));
+ const yy=v=>top+(hi-clamp(v,lo,hi))/(hi-lo)*(bottom-top);
+ g.lineWidth=1;g.strokeStyle='#E8EDF4';g.font='12px Pretendard, sans-serif';g.fillStyle='#708299';g.textAlign='right';
+ for(let i=0;i<5;i++){const val=lo+(hi-lo)*i/4,y=yy(val);g.beginPath();g.moveTo(left,y);g.lineTo(right,y);g.stroke();g.fillText(Math.round(val)+'',left-7,y+4)}
+ return {left,right,top,bottom,yy};
+}
+function drawEndurance(g,w,h){
+ const {left,right,top,bottom,yy}=chartArea(g,w,h);
+ const yl=yy(targetDb-toleranceDb),yh=yy(targetDb+toleranceDb);
+ g.fillStyle='rgba(38,153,141,.16)';g.fillRect(left,yh,right-left,yl-yh);
+ g.strokeStyle='#26998D';g.lineWidth=1.5;g.setLineDash([6,5]);g.beginPath();g.moveTo(left,yy(targetDb));g.lineTo(right,yy(targetDb));g.stroke();g.setLineDash([]);
+ const goalT=Math.max(2,Math.min(30,goalSeconds||5)),len=Math.max(goalT,(levelTrail.at(-1)?.t||0));
+ if(levelTrail.length){g.beginPath();g.lineWidth=3;g.strokeStyle='#4F88BD';let n=0;for(const pt of levelTrail){const x=left+clamp(pt.t/len,0,1)*(right-left),y=yy(pt.db);if(n++===0)g.moveTo(x,y);else g.lineTo(x,y)}g.stroke()}
+ g.fillStyle='#6C7F97';g.font='12px Pretendard, sans-serif';g.textAlign='left';g.fillText('0초',left,bottom+20);g.textAlign='right';g.fillText(len.toFixed(0)+'초',right,bottom+20);
+ taskEl('taskFoot').innerHTML='목표 유지 누적 시간 <strong>'+held.toFixed(1)+'초</strong> · 목표 <strong>'+goalT+'초</strong>';
+}
+
+function estimatePitch(signal,sr){
+ // Basic windowed autocorrelation; exploratory real-time F0 only, not a validated pitch tracker.
+ if(!sr||!signal||signal.length<300)return null;
+ let sum=0;for(const v of signal)sum+=v*v;
+ if(Math.sqrt(sum/signal.length)<.006)return null;
+ const minLag=Math.max(1,Math.floor(sr/500)),maxLag=Math.min(signal.length-4,Math.ceil(sr/75));
+ let best=0,bestLag=0;
+ for(let lag=minLag;lag<=maxLag;lag++){
+  let cross=0,a=0,b=0;
+  for(let i=0;i<signal.length-lag;i+=2){const u=signal[i],v=signal[i+lag];cross+=u*v;a+=u*u;b+=v*v;}
+  const score=cross/Math.sqrt(Math.max(1e-12,a*b));
+  if(score>best){best=score;bestLag=lag;}
+ }
+ return best>.76&&bestLag>0?sr/bestLag:null;
+}
+function drawPitch(g,w,h){
+ const left=48,right=w-14,top=18,bottom=h-28;
+ const values=pitchTrail.filter(p=>Number.isFinite(p.hz)).map(p=>p.hz);
+ const lo=values.length?Math.max(60,Math.floor(Math.min(...values)/25)*25-25):75;
+ const hi=values.length?Math.min(650,Math.max(lo+75,Math.ceil(Math.max(...values)/25)*25+25)):350;
+ const y=v=>top+(hi-clamp(v,lo,hi))/(hi-lo)*(bottom-top);
+ g.fillStyle='#FAFCFF';g.fillRect(left,top,right-left,bottom-top);
+ g.font='12px Pretendard,sans-serif';g.textAlign='right';g.fillStyle='#6C7F97';
+ for(let i=0;i<5;i++){const hz=lo+(hi-lo)*i/4,py=y(hz);g.strokeStyle='#E8EDF4';g.lineWidth=1;g.beginPath();g.moveTo(left,py);g.lineTo(right,py);g.stroke();g.fillText(Math.round(hz)+'',left-8,py+4)}
+ const maxT=Math.max(8,pitchTrail.at(-1)?.t||0);
+ let pen=false;g.lineWidth=3;g.strokeStyle='#4F88BD';g.beginPath();
+ for(const pt of pitchTrail){if(!Number.isFinite(pt.hz)){pen=false;continue}const px=left+clamp(pt.t/maxT,0,1)*(right-left),py=y(pt.hz);if(!pen){g.moveTo(px,py);pen=true}else g.lineTo(px,py)}
+ g.stroke();g.font='12px Pretendard,sans-serif';g.fillStyle='#6C7F97';g.textAlign='left';g.fillText('0초',left,bottom+19);g.textAlign='right';g.fillText(maxT.toFixed(0)+'초',right,bottom+19);
+ taskEl('taskFoot').innerHTML='세로축: <strong>기본주파수 추정값(Hz)</strong> · 추정 불가한 구간은 선이 끊겨요.';
+}
+
+function drawSwitch(g,w,h){
+ const {left,right,top,bottom,yy}=chartArea(g,w,h);
+ const width=right-left,goalT=Math.max(2,Math.min(30,goalSeconds||5)),maxTime=Math.max(goalT*3,levelTrail.at(-1)?.t||0);
+ const targets=[targetDb-6,targetDb-3,targetDb];
+ for(let i=0;i<3;i++){
+  const x=left+width*i/3,x2=left+width*(i+1)/3;
+  g.fillStyle='rgba(38,153,141,.11)';g.fillRect(x,yy(targets[i]+toleranceDb),x2-x,yy(targets[i]-toleranceDb)-yy(targets[i]+toleranceDb));
+  g.setLineDash([5,5]);g.lineWidth=2;g.strokeStyle='#26998D';g.beginPath();g.moveTo(x,yy(targets[i]));g.lineTo(x2,yy(targets[i]));g.stroke();g.setLineDash([]);
+ }
+ if(levelTrail.length){g.beginPath();g.lineWidth=3;g.strokeStyle='#4F88BD';let n=0;for(const pt of levelTrail){const x=left+clamp(pt.t/maxTime,0,1)*width,y=yy(pt.db);if(n++===0)g.moveTo(x,y);else g.lineTo(x,y)}g.stroke()}
+ taskEl('taskFoot').innerHTML='단계별 목표(상대값): <strong>'+targets.map(v=>v.toFixed(0)).join(' → ')+' dBFS</strong><br>각 단계는 약 '+goalT+'초입니다.';
+}
+function taskTick(){
+ if(!running||smoothDb===null)return;
+ const now=performance.now();if(now-lastTaskSample<120)return;lastTaskSample=now;
+ levelTrail.push({t:(now-started)/1000,db:smoothDb});if(levelTrail.length>280)levelTrail.shift();
+ if(taskKind==='switch'){let buffer=new Float32Array(analyser.fftSize);analyser.getFloatTimeDomainData(buffer);pitchTrail.push({t:(now-started)/1000,hz:estimatePitch(buffer,ctx?.sampleRate||sampleRate)});if(pitchTrail.length>280)pitchTrail.shift();}
+ if(!taskEl('taskView').hidden)drawTask();
+}
+window.addEventListener('resize',()=>{if(!taskEl('taskView').hidden)drawTask()});
+
+initFeedback();taskDisplay();
 })();
 </script></body></html>
